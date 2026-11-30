@@ -797,3 +797,6 @@ html[data-theme="dark"] .lp-cta{background:var(--surface);border:1px solid var(-
 .lp-map-link{margin-inline-start:6px}
 @media(max-width:860px){.lp-hero,.lp-two{grid-template-columns:1fr;gap:26px}.lp-hero-pic{order:-1}.lp-steps,.lp-mini{grid-template-columns:1fr}.lp-cards{grid-template-columns:1fr 1fr}.lp-cta{padding:24px}}
 @media(max-width:520px){.lp-cards{grid-template-columns:1fr}}
+#adak-plugin-actions { position: fixed; bottom: 1rem; left: 1rem; z-index: 50; }
+.adak-plugin-action { border: 1px solid #d8a65a; border-radius: .75rem; padding: .7rem 1rem; background: #0f2740; color: #fff; font: inherit; cursor: pointer; box-shadow: 0 4px 18px #0003; }
+.adak-plugin-action:focus-visible { outline: 3px solid #d8a65a; outline-offset: 2px; }
