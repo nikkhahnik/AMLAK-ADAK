@@ -382,11 +382,11 @@ h1,h2,h3{text-wrap:balance}
 /* ===== ADAK v3 — luxury editorial redesign ===== */
 @font-face{font-family:'Noto Naskh Arabic';font-style:normal;font-display:swap;font-weight:400 700;src:url(assets/fonts/noto-naskh-arabic-arabic-wght-normal.woff2) format('woff2-variations');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
 :root{
-  --ink:#0D233A;--ink-2:#16365A;--night:#081624;--text:#1A2633;--muted:#5A6672;--soft:#86919C;
-  --sky:#0F6DB8;--leaf:#2E8B57;--ember:#F26A21;--ember-ink:#C4500F;
-  --sand:#F6F3EE;--paper:#F6F3EE;--line:#E4DED5;--line-cool:#DCE3EA;
-  --serif:'Noto Naskh Arabic','Vazirmatn',serif;--display:'Vazirmatn',Tahoma,sans-serif;
-  --r-sm:4px;--r-md:6px;
+  --ink:#102033;--ink-2:#1B3348;--night:#0C1824;--text:#1A2833;--muted:#3E4E5C;--soft:#5C6B78;
+  --sky:#0C5C8A;--leaf:#1F6B4A;--ember:#8A6232;--ember-ink:#6E4C24;
+  --sand:#F4F0E8;--paper:#F7F4EF;--line:#E4DCD0;--line-cool:#D5E0E8;--white:#fff;
+  --serif:'Vazirmatn',Tahoma,sans-serif;--display:'Vazirmatn',Tahoma,sans-serif;
+  --r-sm:12px;--r-md:18px;
 }
 body{line-height:1.95}
 h1,h2,h3,h4{font-family:var(--display);font-weight:800;letter-spacing:-.2px}
@@ -797,6 +797,96 @@ html[data-theme="dark"] .lp-cta{background:var(--surface);border:1px solid var(-
 .lp-map-link{margin-inline-start:6px}
 @media(max-width:860px){.lp-hero,.lp-two{grid-template-columns:1fr;gap:26px}.lp-hero-pic{order:-1}.lp-steps,.lp-mini{grid-template-columns:1fr}.lp-cards{grid-template-columns:1fr 1fr}.lp-cta{padding:24px}}
 @media(max-width:520px){.lp-cards{grid-template-columns:1fr}}
-#adak-plugin-actions { position: fixed; bottom: 1rem; left: 1rem; z-index: 50; }
+/* ===== 2026 redesign: calm, mobile-first, Vazirmatn ===== */
+body{background:var(--paper)}
+.site-header{background:rgba(247,244,239,.94);border-bottom-color:var(--line)}
+.btn{border-radius:999px}
+.btn-navy{background:#102033}
+.btn-navy:hover{background:#1B3348}
+.btn-gold{background:#8A6232;color:#fff}
+.btn-gold:hover{background:#6E4C24}
+.btn-outline{background:#fff}
+.head-wa{display:none}
+.x-grid .dynamic-property-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -24px rgba(16,32,51,.45)}
+.x-grid .dynamic-property-image{border-radius:0}
+.x-grid .dynamic-property-content{padding:16px 16px 8px}
+.x-files{padding-top:8px}
+.footer{background:#102033}
+html[data-theme="light"] .footer{background:#102033;color:#D5DEE6;border-top:0}
+html[data-theme="light"] .footer .brand-fa,html[data-theme="light"] .footer-links h2,html[data-theme="light"] .footer-links .manager-line span:first-child{color:#fff}
+html[data-theme="light"] .footer .brand-en,html[data-theme="light"] .footer-bottom{color:#A9B8C6}
+html[data-theme="light"] .footer-bottom{border-top-color:#24384C}
+html[data-theme="light"] .footer-links a:hover{color:#fff}
+
+.adak-hero{padding:28px 0 12px}
+.adak-hero-grid,.adak-about-grid,.adak-path-grid,.adak-contact-grid{display:grid;gap:22px}
+.adak-kicker{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ember-ink)}
+.adak-kicker-ink{color:var(--ember-ink)}
+.adak-kicker-light{color:#E6C9A2}
+.adak-hero h1{font-size:clamp(40px,8vw,68px);line-height:1.25;margin:0}
+.adak-tagline{margin:8px 0 0;font-size:clamp(18px,2.4vw,24px);font-weight:700;color:var(--ink);line-height:1.7}
+.adak-lead,.adak-section-head p,.adak-path-grid p,.adak-about p{color:var(--text);line-height:1.95;font-size:16.5px}
+.adak-lead{margin:14px 0 0;max-width:38em}
+.adak-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.adak-cta .btn{flex:1 1 160px}
+.adak-areas{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:22px 0 0}
+.adak-areas li{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;color:var(--ink);font-size:14px}
+.adak-hero-photo,.adak-about figure{margin:0}
+.adak-hero-photo img,.adak-about img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:20px;background:#E7E0D6}
+.adak-hero-photo figcaption,.adak-about figcaption{margin-top:8px;font-size:13px;color:var(--muted)}
+.adak-paths,.adak-listings{padding:36px 0}
+.adak-section-head h2,.adak-about h2,.adak-contact h2{font-size:clamp(26px,4vw,40px);line-height:1.45;margin:0 0 8px}
+.adak-section-head p{margin:0;max-width:46em}
+.adak-section-head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.adak-path-grid article{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 20px;display:flex;flex-direction:column;gap:8px}
+.adak-path-grid h3{font-size:22px}
+.adak-path-grid p{margin:0 0 8px;flex:1}
+.adak-path-label{margin:0;font-size:13px;font-weight:700;color:var(--ember-ink)}
+.adak-path-grid .btn{align-self:flex-start}
+.adak-listings{background:#fff}
+.adak-note{margin:18px 0 0;color:var(--muted);font-size:14.5px;line-height:1.9}
+.adak-about{padding:12px 0 40px}
+.adak-about p{margin:0 0 12px;max-width:40em}
+.adak-contact{background:#102033;color:#F4F7FA;padding:40px 0 48px}
+.adak-contact h2{color:#fff}
+.adak-contact .adak-section-head p{color:#D5DEE6}
+.adak-managers{display:grid;grid-template-columns:1fr;gap:10px}
+.adak-managers a{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+.adak-managers span{font-size:13px;color:#C9D4DE}
+.adak-managers strong{font-size:20px;color:#fff}
+.adak-managers em{font-style:normal;font-weight:700;color:#F0D7B0}
+.adak-contact-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.adak-contact-list li,.adak-contact-list a{display:flex;gap:10px;align-items:flex-start;color:#E7EEF4;line-height:1.8}
+.adak-contact-list .icon{margin-top:4px;color:#E6C9A2}
+.adak-btn-on-dark{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.adak-btn-on-dark:hover{background:#fff;color:#102033}
+.adak-contact .btn-text{color:#F0D7B0}
+.call-dock{position:fixed;inset-inline:12px;bottom:12px;z-index:60;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
+.call-dock a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font-weight:800;background:#102033;color:#fff;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
+.call-dock a:last-child{background:#1F6B4A}
+body{padding-bottom:84px}
+@media(min-width:861px){
+  .adak-hero{padding:48px 0 20px}
+  .adak-hero-grid,.adak-about-grid{grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .adak-path-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .adak-cta .btn{flex:0 0 auto}
+  .adak-paths,.adak-listings,.adak-contact{padding:64px 0}
+  .adak-managers{grid-template-columns:1fr 1fr}
+  .head-wa{display:inline-flex;align-items:center;min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid #1F6B4A;color:#1F6B4A;font-weight:700;font-size:14px}
+  .head-wa:hover{background:#1F6B4A;color:#fff}
+  .call-dock{display:none}
+  body{padding-bottom:0}
+}
+@media(max-width:860px){
+  .main-nav{background:#fff}
+  html[data-theme="dark"] .main-nav{background:#0C1824}
+}
+html[data-theme="dark"] body{background:var(--bg)}
+html[data-theme="dark"] .site-header{background:rgba(12,24,36,.94)}
+html[data-theme="dark"] .adak-areas li,html[data-theme="dark"] .adak-path-grid article,html[data-theme="dark"] .adak-listings,html[data-theme="dark"] .btn-outline{background:var(--surface);color:var(--text)}
+html[data-theme="dark"] .adak-hero h1,html[data-theme="dark"] .adak-tagline,html[data-theme="dark"] .adak-section-head h2,html[data-theme="dark"] .adak-about h2,html[data-theme="dark"] .adak-path-grid h3{color:var(--ink)}
+html[data-theme="dark"] .head-wa{color:#B7E2CF;border-color:#B7E2CF}
+
+#adak-plugin-actions { position: fixed; bottom: 5.5rem; left: 1rem; z-index: 50; }
 .adak-plugin-action { border: 1px solid #d8a65a; border-radius: .75rem; padding: .7rem 1rem; background: #0f2740; color: #fff; font: inherit; cursor: pointer; box-shadow: 0 4px 18px #0003; }
 .adak-plugin-action:focus-visible { outline: 3px solid #d8a65a; outline-offset: 2px; }

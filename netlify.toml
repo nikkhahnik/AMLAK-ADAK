@@ -19,6 +19,68 @@
   to = "/p/adk-019"
   status = 301
 
+# Unpublished in properties.json (admin, 2026-11-20). Keep the old URL from 404ing.
+[[redirects]]
+  from = "/p/adk-05"
+  to = "/files/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/p/adk-05/"
+  to = "/files/"
+  status = 301
+  force = true
+
+# Retired 360 / virtual-tour URLs. The sample tour lived at /tour/ (file ADK-02).
+[[redirects]]
+  from = "/tour/adk-06"
+  to = "/p/adk-06"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tour/adk-06/"
+  to = "/p/adk-06"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tour"
+  to = "/p/adk-02"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tour/"
+  to = "/p/adk-02"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tour/*"
+  to = "/files/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/bazdid-360"
+  to = "/files/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/bazdid-360/"
+  to = "/files/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/bazdid-360/*"
+  to = "/files/"
+  status = 301
+  force = true
+
 # Each published listing gets an explicit rule in _redirects (written by scripts/build_seo.py,
 # applied before this file; Netlify matches with or without a trailing slash). Anything else under /p/ is a real 404.
 [[redirects]]

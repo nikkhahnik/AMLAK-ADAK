@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q));
 const menu=$('#menu-toggle'), nav=$('#main-nav');if(menu&&nav){menu.addEventListener('click',()=>{const on=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(on));});$$('#main-nav a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}));}
-$$('#year').forEach(el=>el.textContent=String(new Date().getFullYear()));
+$$('#year').forEach(el=>el.textContent=new Date().getFullYear().toLocaleString('fa-IR',{useGrouping:false}));
 const search=$('#property-search'),type=$('#property-type'),card=$('#first-property'),empty=$('#search-empty');
 function filter(){const s=(search?.value||'').trim().toLowerCase(),t=type?.value||'all';const cards=[...document.querySelectorAll('.dynamic-property-card')];if(card)cards.unshift(card);if(!cards.length)return;let found=false;cards.forEach(el=>{const cat=el.dataset.category||'apartment';const text=el.dataset.search||'آپارتمان ۱۵۰ ملک کد ۰۱ 01 adk-01 کرج سه خواب';const on=(t==='all'||t===cat)&&(!s||text.includes(s));el.style.display=on?'':'none';found ||= on;});if(empty)empty.style.display=found?'none':'block';}
 search?.addEventListener('input',filter);type?.addEventListener('change',filter);window.addEventListener('adak-list-ready',filter);

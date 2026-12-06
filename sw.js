@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adak-public-home-v1';
+const CACHE_NAME = 'adak-public-home-v2';
 const HOME_URL = '/';
 
 self.addEventListener('install', event => {
