@@ -43,7 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m json.tool properties.json > /dev/null
-          for f in index.html property.html privacy.html qr.html .htaccess \
+          for f in index.html files/index.html privacy.html darkhast-melk/index.html \
+                   sabt-file/index.html .htaccess \
                    api/admin/index.php admin/index.html sitemap.xml robots.txt \
                    googlea1fc99ef7e650390.html; do
             test -s "$f" || { echo "فایل لازم پیدا نشد یا خالی است: $f"; exit 1; }
