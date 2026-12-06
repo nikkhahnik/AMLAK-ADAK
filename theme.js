@@ -2,7 +2,7 @@
   'use strict';
   var key = 'adak-theme';
   var root = document.documentElement;
-  var initial = 'dark';
+  var initial = 'light';
   try {
     var saved = localStorage.getItem(key);
     if (saved === 'light' || saved === 'dark') initial = saved;
@@ -17,7 +17,7 @@
       buttons[i].setAttribute('aria-pressed', String(theme === 'light'));
     }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#07131F' : '#F3F5F6');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0C1824' : '#F7F4EF');
   }
 
   function applyTheme(theme, save) {

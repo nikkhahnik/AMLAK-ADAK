@@ -47,6 +47,11 @@ ErrorDocument 404 /404.html
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=ADAK_SABT_FILE
   SetEnvIf Request_URI "^/assets/" ADAK_ASSETS=1
   Header always set Cache-Control "public, max-age=31536000, immutable" env=ADAK_ASSETS
+  SetEnvIf Request_URI "^/manifest.webmanifest" ADAK_MANIFEST_WEBMANIFEST=1
+  Header always set Content-Type "application/manifest+json" env=ADAK_MANIFEST_WEBMANIFEST
+  Header always set Cache-Control "public, max-age=3600" env=ADAK_MANIFEST_WEBMANIFEST
+  SetEnvIf Request_URI "^/sw.js" ADAK_SW_JS=1
+  Header always set Cache-Control "no-cache" env=ADAK_SW_JS
   SetEnvIf Request_URI "^/admin/" ADAK_ADMIN=1
   Header always set X-Robots-Tag "noindex, nofollow" env=ADAK_ADMIN
   Header always set Cache-Control "no-store" env=ADAK_ADMIN
@@ -69,6 +74,14 @@ ErrorDocument 404 /404.html
   # legacy listing URLs (from netlify.toml)
   RewriteRule ^property/019/?$ /p/adk-019 [R=301,L]
   RewriteRule ^property/boustan-19/?$ /p/adk-019 [R=301,L]
+  RewriteRule ^p/adk-05/?$ /files/ [R=301,L]
+
+  # retired 360 tours
+  RewriteRule ^tour/adk-06/?$ /p/adk-06 [R=301,L]
+  RewriteRule ^tour/?$ /p/adk-02 [R=301,L]
+  RewriteRule ^tour/ /files/ [R=301,L]
+  RewriteRule ^bazdid-360/?$ /files/ [R=301,L]
+  RewriteRule ^bazdid-360/ /files/ [R=301,L]
 
   # admin API - PHP stands in for the Netlify Function
   # some hosts drop the Authorization header before PHP sees it
@@ -81,7 +94,6 @@ ErrorDocument 404 /404.html
   RewriteRule ^p/adk-03/?$ /p/adk-03.html [L]
   RewriteRule ^p/adk-02/?$ /p/adk-02.html [L]
   RewriteRule ^p/baghestan-93m/?$ /p/baghestan-93m.html [L]
-  RewriteRule ^p/adk-05/?$ /p/adk-05.html [L]
   RewriteRule ^p/adk-06/?$ /p/adk-06.html [L]
 
   # anything else under /p/ that is not a real file is a genuine 404

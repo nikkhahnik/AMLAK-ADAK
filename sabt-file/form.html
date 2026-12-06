@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ثبت فایل ملک | املاک آداک</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&family=Noto+Kufi+Arabic:wght@400..800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Vazirmatn';font-style:normal;font-display:swap;font-weight:100 900;src:url(/assets/fonts/vazirmatn-arabic-wght-normal.woff2) format('woff2-variations');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-display:swap;font-weight:100 900;src:url(/assets/fonts/vazirmatn-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --ink:#0D233A;--ink-2:#16365A;--night:#081624;--text:#1A2633;--muted:#5A6672;--soft:#86919C;
   --sky:#0F6DB8;--leaf:#2E8B57;--ember:#F26A21;--ember-ink:#C4500F;
   --sand:#F6F3EE;--paper:#F6F3EE;--line:#E4DED5;--line-cool:#DCE3EA;--white:#fff;
-  --body:'Vazirmatn',Tahoma,sans-serif;--display:'Noto Kufi Arabic','Vazirmatn',Tahoma,sans-serif;
+  --body:'Vazirmatn',Tahoma,sans-serif;--display:'Vazirmatn',Tahoma,sans-serif;
   --r-sm:8px;--r-md:14px;--r-lg:20px;
   --ok:#2E8B57;--err:#D64545;
   --shadow:0 10px 40px -12px rgba(13,35,58,.22);
@@ -227,7 +226,7 @@ window.addEventListener('message',function(e){if(e.data&&e.data.adakTheme)apply(
   <div class="layout">
     <div class="card">
       <div class="card-body">
-          <input type="text" id="company" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+          <input type="text" id="company" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:fixed;width:1px;height:1px;margin:-1px;padding:0;border:0;clip:rect(0 0 0 0);overflow:hidden">
 
         <!-- STEP 1: نوع معامله و ملک -->
         <section class="step show" data-step="0">
@@ -299,7 +298,7 @@ window.addEventListener('message',function(e){if(e.data&&e.data.adakTheme)apply(
               <div class="pill" data-v="تراس">تراس</div><div class="pill" data-v="لابی">لابی</div>
               <div class="pill" data-v="نگهبانی">نگهبانی</div><div class="pill" data-v="شوفاژ">شوفاژ</div>
               <div class="pill" data-v="کولر">کولر</div><div class="pill" data-v="بازسازی‌شده">بازسازی‌شده</div>
-              <div class="pill" data-v="آمادهٔ بازدید ۳۶۰°">آمادهٔ بازدید ۳۶۰°</div></div></div>
+</div></div>
         </section>
 
         <!-- STEP 4: ۰۳ قیمت + عکس -->

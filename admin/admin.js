@@ -106,7 +106,7 @@
   $('#add-btn').addEventListener('click', () => openEditor(-1));
 
   /* ---------- editor ---------- */
-  const F = { code: '#f-code', cat: '#f-cat', area: '#f-area', bed: '#f-bed', city: '#f-city', hood: '#f-area-name', sum: '#f-sum', tour: '#f-tour', pub: '#f-pub' };
+  const F = { code: '#f-code', cat: '#f-cat', area: '#f-area', bed: '#f-bed', city: '#f-city', hood: '#f-area-name', sum: '#f-sum', pub: '#f-pub' };
   function nextCode() {
     const n = listings.map((p) => parseInt(EN((p.title || '').replace(/\D/g, '')) || EN(p.slug).replace(/\D/g, ''), 10)).filter((x) => x > 0 && x < 1000);
     return (n.length ? Math.max(...n) : 0) + 1;
@@ -122,7 +122,6 @@
     $(F.city).value = (p && p.city) || 'کرج';
     $(F.hood).value = (p && p.public_area) || '';
     $(F.sum).value = (p && p.summary) || '';
-    $(F.tour).value = (p && p.tour_url) || '';
     $(F.pub).checked = p ? !!p.is_published : true;
     photos = p ? [p.cover, ...(p.gallery || [])].filter(Boolean).map((src) => ({ src })) : [];
     renderThumbs(); updatePreview(); show('view-edit');
@@ -188,7 +187,7 @@
       title: 'کد ' + FA(pad(code)), category: $(F.cat).value,
       area_m2: area > 0 ? area : null, bedrooms: bed >= 0 ? bed : null,
       city: $(F.city).value.trim() || 'کرج', public_area: $(F.hood).value.trim(),
-      summary: $(F.sum).value.trim(), tour_url: $(F.tour).value.trim() || null, is_published: $(F.pub).checked,
+      summary: $(F.sum).value.trim(), tour_url: null, is_published: $(F.pub).checked,
     };
   }
   function seo(p) {

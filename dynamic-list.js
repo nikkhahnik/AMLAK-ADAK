@@ -38,9 +38,10 @@ fetch('/properties.json',{credentials:'omit',cache:'no-store'})
     const eyebrow=make('span','listing-number',p.code||p.slug.toUpperCase());
     const h=make('h3','',p.title||'فایل ملکی آداک');
     const summary=make('p','',p.summary||'برای دریافت اطلاعات تکمیلی و هماهنگی بازدید با مشاوران آداک تماس بگیرید.');
+    const fa=n=>Number(n).toLocaleString('fa-IR');
     const meta=make('p','',[
-      p.area_m2?String(p.area_m2)+' متر':'',
-      p.bedrooms!==null&&p.bedrooms!==undefined?String(p.bedrooms)+' خواب':'',
+      p.area_m2?fa(p.area_m2)+' متر':'',
+      p.bedrooms!==null&&p.bedrooms!==undefined?fa(p.bedrooms)+' خواب':'',
       p.public_area||p.city||'کرج'
     ].filter(Boolean).join('، '));
     const actions=make('div','feature-actions');
@@ -50,13 +51,7 @@ fetch('/properties.json',{credentials:'omit',cache:'no-store'})
     const wa=make('a','btn btn-outline','واتساپ');
     wa.href='https://wa.me/989196589769?text='+encodeURIComponent(msg);
     wa.target='_blank';wa.rel='noopener noreferrer';
-    actions.append(view);
-    if(p.tour_url&&/^\/[a-z0-9/_-]*$/i.test(p.tour_url)){
-      const tour=make('a','btn btn-gold','تور ۳۶۰');
-      tour.href=p.tour_url;
-      actions.append(tour);
-    }
-    actions.append(wa);
+    actions.append(view,wa);
     content.append(eyebrow,h,summary,meta,actions);
     card.append(link,content);
     wrap.append(card);

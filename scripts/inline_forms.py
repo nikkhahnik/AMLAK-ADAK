@@ -45,8 +45,11 @@ CHROME_CSS = '''<style id="site-chrome">
 .skip{position:absolute;right:16px;top:-60px;z-index:100;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none}
 .skip:focus{top:12px}
 /* footer */
-.site-footer{background:#0A1C2E;color:#B9C6D1;font-size:15px;position:relative;margin-top:40px}
-.site-footer:before{content:'';position:absolute;top:0;inset-inline:0;height:6px;background:linear-gradient(to bottom,var(--sky) 0 2px,var(--leaf) 2px 4px,var(--ember) 4px 6px)}
+.site-footer{background:#102033;color:#D5DEE6;font-size:15px;position:relative;margin-top:40px}
+.call-dock{position:fixed;inset-inline:12px;bottom:12px;z-index:60;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.call-dock a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font-weight:800;background:#102033;color:#fff;text-decoration:none}
+.call-dock a:last-child{background:#1F6B4A}
+@media(min-width:861px){.call-dock{display:none}}
 .sf-wrap{width:min(1180px,100% - 40px);margin-inline:auto}
 .sf-main{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:44px;padding:56px 0 40px}
 .sf-brand{display:flex;align-items:center;gap:11px;text-decoration:none}
@@ -90,15 +93,15 @@ html.theme-dark .main-nav{background:#0B1B2A}
 
 HEADER = '''<header class="site-header"><div class="sh-wrap">
 <a class="sh-brand" href="/" aria-label="املاک آداک، صفحه اصلی"><img src="/assets/adaak-symbol-96.png" alt="" width="44" height="36"><span><span class="fa">املاک آداک</span><span class="en" lang="en">ADAAK Real Estate</span></span></a>
-<nav class="main-nav" id="main-nav" aria-label="منوی اصلی"><a href="/files/">فایل املاک</a><a href="/darkhast-melk/">درخواست ملک</a><a href="/sabt-file/">ثبت فایل</a><a href="/bazdid-360/">بازدید آنلاین</a><a href="/daftar-amlak-karaj/">دفتر املاک</a></nav>
+<nav class="main-nav" id="main-nav" aria-label="منوی اصلی"><a href="/files/">فایل‌ها</a><a href="/darkhast-melk/">درخواست ملک</a><a href="/sabt-file/">ثبت فایل</a><a href="/daftar-amlak-karaj/">دفتر</a><a href="/#contact">تماس</a></nav>
 <div class="header-actions"><button class="theme-toggle" type="button" aria-label="تغییر حالت روز و شب" title="روز / شب"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button><a class="head-call" href="tel:09126895443" aria-label="تماس با دفتر املاک آداک"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.7 2z"/></svg><span>تماس با ما</span></a><button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="باز کردن منو"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
 </div></header>'''
 
 FOOTER = '''<footer class="site-footer"><div class="sf-wrap sf-main">
-<div><a class="sf-brand" href="/"><img src="/assets/adaak-symbol-96.png" alt="" width="44" height="36"><span><span class="fa">املاک آداک</span><span class="en" lang="en">ADAAK Real Estate</span></span></a><p class="sf-about">دفتر املاک آداک؛ مشاور خرید و فروش ملک در رجایی‌شهر کرج، با بازدید آنلاین و ۳۶۰ درجه.<br>اطلاعات تکمیلی هر فایل فقط از طریق مشاوران آداک ارائه می‌شود.</p></div>
-<nav class="sf-col" aria-label="دسترسی سریع"><h2>دسترسی سریع</h2><a href="/">خانه</a><a href="/files/">فایل املاک</a><a href="/bazdid-360/">بازدید ۳۶۰ درجه</a><a href="/tour/">تور مجازی</a><a href="/daftar-amlak-karaj/">دفتر املاک کرج</a><a href="/kharid-apartman-rajaei-shahr/">خرید آپارتمان رجایی‌شهر</a><a href="/forosh-melk-karaj/">فروش ملک در کرج</a><a href="/rahnama-bazdid-apartman/">چک‌لیست بازدید آپارتمان</a><a href="/privacy.html">حریم خصوصی</a></nav>
-<div class="sf-col"><h2>ارتباط با ما</h2><a class="manager-line" href="tel:09126895443"><span>انامی</span><span>0912 689 5443</span></a><a class="manager-line" href="tel:09123619831"><span>فلاحت‌پور</span><span>0912 361 9831</span></a><a href="https://wa.me/989196589769" target="_blank" rel="noopener noreferrer">واتساپ</a><a href="https://www.instagram.com/Adaak.realestate/" target="_blank" rel="noopener noreferrer">اینستاگرام</a></div>
-</div><div class="sf-wrap sf-bottom"><span>© <span id="year"></span> املاک آداک. تمامی حقوق محفوظ است.</span><span>کرج، رجایی‌شهر، بلوار اشتراکی جنوبی، بین گلستان ۱۳ و ۱۴ · ساعت کاری ۹ تا ۲۰</span></div></footer>'''
+<div><a class="sf-brand" href="/"><img src="/assets/adaak-symbol-96.png" alt="" width="44" height="36"><span><span class="fa">املاک آداک</span><span class="en" lang="en">ADAAK Real Estate</span></span></a><p class="sf-about">املاک آداک؛ مشاور تخصصی خرید، فروش و اجاره املاک در کرج.<br>اطلاعات تکمیلی هر فایل فقط از طریق مشاوران آداک ارائه می‌شود.</p></div>
+<nav class="sf-col" aria-label="دسترسی سریع"><h2>دسترسی سریع</h2><a href="/">خانه</a><a href="/files/">فایل‌ها</a><a href="/darkhast-melk/">درخواست ملک</a><a href="/sabt-file/">ثبت فایل</a><a href="/daftar-amlak-karaj/">دفتر املاک کرج</a><a href="/kharid-apartman-rajaei-shahr/">خرید آپارتمان رجایی‌شهر</a><a href="/forosh-melk-karaj/">فروش ملک در کرج</a><a href="/rahnama-bazdid-apartman/">چک‌لیست بازدید آپارتمان</a><a href="/privacy.html">حریم خصوصی</a></nav>
+<div class="sf-col"><h2>ارتباط با ما</h2><a class="manager-line" href="tel:09126895443"><span>انامی</span><span dir="ltr">۰۹۱۲ ۶۸۹ ۵۴۴۳</span></a><a class="manager-line" href="tel:09123619831"><span>فلاحت‌پور</span><span dir="ltr">۰۹۱۲ ۳۶۱ ۹۸۳۱</span></a><a href="https://wa.me/989196589769" target="_blank" rel="noopener noreferrer">واتساپ</a><a href="https://www.instagram.com/Adaak.realestate/" target="_blank" rel="noopener noreferrer">اینستاگرام</a></div>
+</div><nav class="call-dock" aria-label="تماس سریع"><a href="tel:09126895443">تماس با دفتر</a><a href="https://wa.me/989196589769" target="_blank" rel="noopener noreferrer">واتساپ</a></nav><div class="sf-wrap sf-bottom"><span>© <span id="year"></span> املاک آداک. تمامی حقوق محفوظ است.</span><span>کرج، رجایی‌شهر، بلوار اشتراکی جنوبی، بین گلستان ۱۳ و ۱۴ · ساعت کاری ۹ تا ۲۰</span></div></footer>'''
 
 # theme bridge + mobile menu + year (no dependency on /styles.css or /app.js)
 TAIL_SCRIPT = '''<script>
@@ -107,7 +110,7 @@ function sync(){r.classList.toggle('theme-dark',r.getAttribute('data-theme')==='
 sync();new MutationObserver(sync).observe(r,{attributes:true,attributeFilter:['data-theme']});
 var mt=document.getElementById('menu-toggle'),nv=document.getElementById('main-nav');
 if(mt&&nv)mt.addEventListener('click',function(){var o=nv.classList.toggle('open');mt.setAttribute('aria-expanded',String(o));});
-var y=document.getElementById('year');if(y)y.textContent=new Date().getFullYear();
+var y=document.getElementById('year');if(y)y.textContent=new Date().getFullYear().toLocaleString('fa-IR',{useGrouping:false});
 })();
 </script>'''
 
