@@ -1,4 +1,4 @@
-// Public, read-only MCP endpoint. Only allowlisted fields of published listings leave this function.
+// Public, read-only MCP endpoint. The catalogue is empty: no listing fields are returned.
 import properties from '../../properties.json' with { type: 'json' };
 
 const PUBLIC_FIELDS = ['slug', 'title', 'summary', 'category', 'area_m2', 'bedrooms', 'city', 'public_area', 'cover', 'tour_url', 'code'];

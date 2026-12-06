@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 """SEO build for amlakadak.ir (runs on every Netlify deploy; stdlib only).
 
-Reads properties.json and:
-  * rewrites the managed SEO block (title, description, keywords, canonical,
-    Open Graph, Twitter, JSON-LD) in every static page;
-  * pre-renders /p/<slug>.html for each published listing (except adk-019,
-    whose page is the hand-built property.html) so crawlers get real content;
-  * regenerates sitemap.xml with image entries.
+Rewrites the managed SEO block on static pages, writes sitemap.xml, and
+points retired tour and listing URLs at /files/. The public catalogue is
+empty: this script does not publish property pages or a 3D tour.
 
-Safe to run repeatedly: everything it owns sits between <!--seo:start--> and
-<!--seo:end--> markers, and generated listing pages carry GENERATED_MARK.
+Safe to run repeatedly: head tags it owns sit between <!--seo:start--> and
+<!--seo:end-->.
 """
 import html
 import json
@@ -36,7 +33,7 @@ AGENT = {
     "alternateName": ["دفتر املاک آداک", "مشاورین املاک آداک", "ADAAK Real Estate", "ADAK Real Estate"],
     "url": SITE + "/",
     "logo": SITE + "/assets/adaak-symbol-512.png",
-    "image": [OG_DEFAULT, SITE + "/assets/office/adak-office-interior.webp"],
+    "image": [SITE + "/assets/office/adak-office-front.webp", SITE + "/assets/office/adak-office-interior.webp"],
     "telephone": PHONE_MAIN,
     "contactPoint": [
         {"@type": "ContactPoint", "telephone": PHONE_MAIN, "contactType": "sales", "availableLanguage": "fa"},
@@ -51,11 +48,11 @@ AGENT = {
     },
     "geo": {"@type": "GeoCoordinates", "latitude": GEO[0], "longitude": GEO[1]},
     "hasMap": MAP_URL,
-    "areaServed": [{"@type": "City", "name": "کرج"}, {"@type": "Place", "name": "رجایی‌شهر"}, {"@type": "Place", "name": "گوهردشت"}],
+    "areaServed": [{"@type": "City", "name": "کرج"}, {"@type": "Place", "name": "رجایی‌شهر"}, {"@type": "Place", "name": "گوهردشت"}, {"@type": "Place", "name": "باغستان"}, {"@type": "Place", "name": "جهانشهر"}],
     "sameAs": ["https://www.instagram.com/Adaak.realestate/"],
-    "description": "دفتر املاک آداک، مشاور خرید و فروش آپارتمان در رجایی‌شهر کرج با بازدید آنلاین و ۳۶۰ درجه.",
-    "slogan": "اصالت در هویت، دقت در انتخاب.",
-    "knowsAbout": ["خرید آپارتمان در کرج", "فروش ملک در کرج", "بازدید ۳۶۰ درجه املاک", "بازدید آنلاین ملک"],
+    "description": "املاک آداک؛ مشاور تخصصی خرید، فروش و اجاره املاک در کرج.",
+    "slogan": "مشاور تخصصی خرید، فروش و اجاره املاک",
+    "knowsAbout": ["خرید آپارتمان در کرج", "فروش ملک در کرج", "اجاره ملک در کرج"],
     "employee": [
         {"@type": "Person", "name": "انامی", "jobTitle": "مدیر دفتر", "telephone": PHONE_MAIN},
         {"@type": "Person", "name": "فلاحت‌پور", "jobTitle": "مدیر دفتر", "telephone": PHONE_2},
@@ -485,9 +482,14 @@ def htaccess(published):
           "  RewriteCond %{HTTP:X-Forwarded-Proto} !=https",
           "  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]",
           "",
-          "  # legacy listing URLs (from netlify.toml)",
-          "  RewriteRule ^property/019/?$ /p/%s [R=301,L]" % HANDBUILT,
-          "  RewriteRule ^property/boustan-19/?$ /p/%s [R=301,L]" % HANDBUILT,
+          "  # retired tour, QR and listing URLs",
+          "  RewriteRule ^tour(/.*)?$ /files/ [R=301,L]",
+          "  RewriteRule ^bazdid-360(/.*)?$ /files/ [R=301,L]",
+          "  RewriteRule ^p(/.*)?$ /files/ [R=301,L]",
+          "  RewriteRule ^property(/.*)?$ /files/ [R=301,L]",
+          "  RewriteRule ^qr\\.html$ /files/ [R=301,L]",
+          "  RewriteRule ^inventory\\.html$ /files/ [R=301,L]",
+          "  RewriteRule ^property\\.html$ /files/ [R=301,L]",
           "",
           "  # admin API - PHP stands in for the Netlify Function",
           "  # some hosts drop the Authorization header before PHP sees it",
@@ -495,15 +497,6 @@ def htaccess(published):
           "  RewriteCond %{REQUEST_URI} !^/api/admin/index\\.php$",
           "  RewriteRule ^api/admin/.*$ /api/admin/index.php [L,QSA]",
           "",
-          "  # one rule per published listing (clean URL, with or without trailing slash)"]
-    for p in published:
-        target = "/property.html" if p["slug"] == HANDBUILT else "/p/%s.html" % p["slug"]
-        L.append("  RewriteRule ^p/%s/?$ %s [L]" % (p["slug"], target))
-    L += ["",
-          "  # anything else under /p/ that is not a real file is a genuine 404",
-          "  RewriteCond %{REQUEST_FILENAME} !-f",
-          "  RewriteCond %{REQUEST_FILENAME} !-d",
-          "  RewriteRule ^p/ - [R=404,L]",
           "</IfModule>",
           ""]
 
@@ -523,11 +516,14 @@ def nginx_conf(published):
         if glob in ("/*", "/"):
             for name, value in headers:
                 hdrs.append('  add_header %s "%s" always;' % (name, value))
-    locs = []
-    for p in published:
-        target = "/property.html" if p["slug"] == HANDBUILT else "/p/%s.html" % p["slug"]
-        locs.append('  location = /p/%s  { try_files %s =404; }' % (p["slug"], target))
-        locs.append('  location = /p/%s/ { try_files %s =404; }' % (p["slug"], target))
+    retired = [
+        "  location ~ ^/tour(/|$) { return 301 /files/; }",
+        "  location ~ ^/bazdid-360(/|$) { return 301 /files/; }",
+        "  location ~ ^/p(/|$) { return 301 /files/; }",
+        "  location ~ ^/property(/|$) { return 301 /files/; }",
+        "  location = /qr.html { return 301 /files/; }",
+        "  location = /inventory.html { return 301 /files/; }",
+    ]
 
     return "\n".join([
         "# generated by scripts/build_seo.py - do not edit by hand",
@@ -588,15 +584,8 @@ def nginx_conf(published):
         "    fastcgi_pass unix:/run/php/php-fpm.sock;",
         "  }",
         "",
-        "  # legacy listing URLs",
-        "  location = /property/019          { return 301 /p/%s; }" % HANDBUILT,
-        "  location = /property/boustan-19   { return 301 /p/%s; }" % HANDBUILT,
-        "",
-        "  # one rule per published listing (clean URL, with or without trailing slash)",
-    ] + locs + [
-        "",
-        "  # anything else under /p/ is a real 404",
-        "  location ^~ /p/ { try_files $uri =404; }",
+        "  # retired tour, QR and listing URLs",
+    ] + retired + [
         "",
         "  # keep sources and secrets out of the web root",
         "  location ~ /\\.(?!well-known) { deny all; }",
@@ -616,219 +605,132 @@ def nginx_conf(published):
 
 
 def main():
-    rows = json.loads(read("properties.json") or "[]")
-    published = [p for p in rows if isinstance(p, dict) and p.get("is_published") is True and SLUG_RE.match(str(p.get("slug", "")))]
-    by_slug = {p["slug"]: p for p in published}
-    template = read("property.html")
-
-    # ---- static pages -------------------------------------------------------
-    item_list = {
-        "@type": "ItemList",
-        "name": "فایل املاک آداک",
-        "itemListElement": [
-            {"@type": "ListItem", "position": i + 1, "url": f"{SITE}/p/{p['slug']}", "name": listing_title(p)}
-            for i, p in enumerate(published)
-        ],
-    }
-    faqs = json.loads(read(FAQ_FILE)) if os.path.exists(os.path.join(ROOT, FAQ_FILE)) else {"bazdid": [], "office": []}
-    with_tour = [p for p in published if safe_path(p.get("tour_url"))]
-    listing_kw = []
-    for p in published:  # listing-driven long-tail terms for the list page
-        if p.get("area_m2"):
-            listing_kw.append(f"آپارتمان {fa(p['area_m2'])} متری {p.get('city') or 'کرج'}")
-        if p.get("bedrooms") is not None:
-            listing_kw.append(f"آپارتمان {fa(p['bedrooms'])} خوابه {p.get('city') or 'کرج'}")
-    service_360 = {
-        "@type": "Service", "name": "بازدید ۳۶۰ درجه و بازدید آنلاین املاک", "serviceType": "بازدید مجازی ملک",
-        "provider": {"@id": SITE + "/#agency"}, "areaServed": AGENT["areaServed"], "url": SITE + "/bazdid-360/",
-        "description": "بازدید آنلاین و ۳۶۰ درجه از فایل‌های املاک آداک در کرج، در مرورگر موبایل و کامپیوتر و بدون نصب برنامه.",
-    }
+    faqs = json.loads(read(FAQ_FILE)) if os.path.exists(os.path.join(ROOT, FAQ_FILE)) else {}
+    office = dict(AGENT, url=SITE + "/daftar-amlak-karaj/")
+    office["mainEntityOfPage"] = SITE + "/daftar-amlak-karaj/"
     static = {
         "index.html": dict(
-            title="املاک آداک | دفتر املاک کرج و رجایی‌شهر، بازدید ۳۶۰ درجه",
-            desc="املاک آداک، دفتر املاک و مشاور خرید و فروش آپارتمان در رجایی‌شهر کرج. فایل‌های واقعی با عکس، بازدید آنلاین و بازدید ۳۶۰ درجه؛ برای مشاوره تماس بگیرید.",
+            title="املاک آداک | مشاور تخصصی خرید، فروش و اجاره املاک در کرج",
+            desc="املاک آداک، دفتر مشاور املاک در رجایی‌شهر کرج. خرید، فروش و اجاره در گوهردشت، باغستان، رجایی‌شهر و جهانشهر. درخواست ملک یا ثبت ملک؛ تماس با دفتر.",
             path="/",
-            keywords=["املاک", "املاک آداک", "دفتر املاک", "دفتر املاک کرج", "املاک کرج", "مشاور املاک", "مشاور املاک کرج",
-                      "بنگاه املاک کرج", "آژانس املاک کرج", "املاک رجایی‌شهر", "دفتر املاک رجایی‌شهر", "مشاور املاک رجایی‌شهر",
-                      "خرید آپارتمان کرج", "فروش آپارتمان کرج", "خرید خانه کرج", "فروش خانه کرج", "خرید ملک کرج", "فروش ملک کرج",
-                      "آپارتمان فروشی کرج", "آپارتمان فروشی رجایی‌شهر", "املاک البرز"] + KW_360 + ["بازدید ۳۶۰ درجه املاک"],
-            schemas=[AGENT, {"@type": "WebSite", "@id": SITE + "/#website", "name": "املاک آداک", "alternateName": "ADAAK Real Estate",
-                             "url": SITE + "/", "inLanguage": "fa-IR", "publisher": {"@id": SITE + "/#agency"}}],
+            keywords=["املاک آداک", "دفتر املاک کرج", "املاک کرج", "مشاور املاک کرج", "املاک رجایی‌شهر",
+                      "خرید آپارتمان کرج", "فروش ملک کرج", "اجاره ملک کرج", "گوهردشت", "باغستان", "جهانشهر"],
+            schemas=[AGENT, {"@type": "WebSite", "@id": SITE + "/#website", "name": "املاک آداک",
+                             "alternateName": "ADAAK Real Estate", "url": SITE + "/", "inLanguage": "fa-IR",
+                             "publisher": {"@id": SITE + "/#agency"}}],
         ),
         "files/index.html": dict(
-            title="فایل املاک | آپارتمان فروشی رجایی‌شهر و کرج | املاک آداک",
-            desc=f"فهرست {fa(len(published))} فایل خرید و فروش آپارتمان املاک آداک در رجایی‌شهر کرج؛ با عکس واقعی، متراژ، تعداد خواب و بازدید ۳۶۰ درجه برای فایل‌های دارای تور.",
+            title="فایل‌ها و درخواست‌ها | املاک آداک",
+            desc="فهرست عمومی املاک آداک فعلاً خالی است. درخواست خرید یا اجاره را ثبت کنید، یا ملک خود را برای بررسی دفتر بفرستید.",
             path="/files/",
-            keywords=["فایل املاک", "فایل املاک کرج", "فایل ملکی کرج", "فایل املاک رجایی‌شهر", "آپارتمان فروشی کرج", "آپارتمان فروشی رجایی‌شهر",
-                      "خرید آپارتمان کرج", "خرید آپارتمان رجایی‌شهر", "خانه فروشی کرج", "ملک فروشی کرج"] + listing_kw + BASE_KEYWORDS,
-            schemas=[item_list, breadcrumb([("خانه", "/"), ("فایل املاک", "/files/")])],
-        ),
-        "bazdid-360/index.html": dict(
-            title="بازدید ۳۶۰ درجه و بازدید آنلاین املاک | املاک آداک کرج",
-            desc="بازدید ۳۶۰ درجه برای املاک: داخل آپارتمان‌های فایل آداک در کرج را آنلاین ببینید، بدون نصب برنامه و روی موبایل یا کامپیوتر؛ بعد بازدید حضوری هماهنگ کنید.",
-            path="/bazdid-360/",
-            keywords=["بازدید آنلاین", "بازدید آنلاین ملک", "بازدید آنلاین املاک", "بازدید آنلاین آپارتمان", "بازدید ۳۶۰ درجه",
-                      "بازدید ۳۶۰ درجه برای املاک", "بازدید ۳۶۰ درجه املاک", "بازدید ۳۶۰ درجه آپارتمان", "تور ۳۶۰ درجه", "تور ۳۶۰ درجه ملک",
-                      "تور مجازی", "تور مجازی ملک", "تور مجازی آپارتمان", "بازدید مجازی ملک", "بازدید مجازی آپارتمان",
-                      "عکس ۳۶۰ درجه ملک", "بازدید آنلاین ملک کرج", "تور ۳۶۰ املاک کرج"] + BASE_KEYWORDS,
-            image=SITE + "/assets/tour/150/living-360-thumb.jpg",
-            schemas=[service_360, faq_schema(faqs.get("bazdid", [])), breadcrumb([("خانه", "/"), ("بازدید ۳۶۰ درجه", "/bazdid-360/")])],
+            keywords=["فایل املاک", "درخواست ملک کرج", "ثبت ملک کرج", "املاک آداک"] + BASE_KEYWORDS,
+            schemas=[breadcrumb([("خانه", "/"), ("فایل‌ها و درخواست‌ها", "/files/")])],
         ),
         "daftar-amlak-karaj/index.html": dict(
             title="دفتر املاک کرج | املاک آداک رجایی‌شهر؛ نشانی و تماس",
-            desc="دفتر املاک آداک در رجایی‌شهر کرج: نشانی، شمارهٔ مدیران دفتر، ساعت کاری و خدمات خرید و فروش آپارتمان، سپردن ملک و بازدید ۳۶۰ درجه.",
+            desc="دفتر املاک آداک در رجایی‌شهر کرج: نشانی، شمارهٔ مدیران دفتر، ساعت کاری و مشاورهٔ خرید، فروش و اجاره.",
             path="/daftar-amlak-karaj/",
-            keywords=["دفتر املاک کرج", "دفتر املاک", "املاک", "املاک کرج", "مشاور املاک کرج", "مشاور املاک", "بنگاه املاک کرج",
-                      "آژانس املاک کرج", "دفتر املاک رجایی‌شهر", "املاک رجایی‌شهر", "مشاور املاک رجایی‌شهر", "بنگاه املاک رجایی‌شهر",
-                      "املاک اشتراکی رجایی‌شهر", "املاک گلستان رجایی‌شهر", "سپردن ملک برای فروش کرج", "خرید آپارتمان کرج",
-                      "فروش آپارتمان کرج", "شماره املاک آداک", "آدرس املاک آداک", "املاک آداک"],
-            image=OG_DEFAULT,
-            schemas=[dict(AGENT, url=SITE + "/daftar-amlak-karaj/", **{"mainEntityOfPage": SITE + "/daftar-amlak-karaj/"}),
-                     faq_schema(faqs.get("office", [])),
-                     breadcrumb([("خانه", "/"), ("دفتر املاک کرج", "/daftar-amlak-karaj/")])],
+            keywords=["دفتر املاک کرج", "املاک رجایی‌شهر", "آدرس املاک آداک", "شماره املاک آداک", "املاک آداک"] + BASE_KEYWORDS,
+            image=SITE + "/assets/office/adak-office-front.webp",
+            schemas=[office, faq_schema(faqs.get("office", [])), breadcrumb([("خانه", "/"), ("دفتر املاک کرج", "/daftar-amlak-karaj/")])],
         ),
         "kharid-apartman-rajaei-shahr/index.html": dict(
-            title="خرید آپارتمان در رجایی‌شهر کرج | آپارتمان فروشی | املاک آداک",
-            desc="خرید آپارتمان در رجایی‌شهر کرج با املاک آداک: آپارتمان‌های فروشی با عکس واقعی، متراژ و تعداد خواب، بازدید ۳۶۰ درجه برای فایل‌های دارای تور و مشاورهٔ مستقیم با دفتر.",
+            title="خرید آپارتمان در رجایی‌شهر کرج | املاک آداک",
+            desc="مشاورهٔ خرید و اجارهٔ آپارتمان در رجایی‌شهر کرج با املاک آداک. فهرست سایت خالی است؛ درخواست خود را ثبت کنید یا با دفتر تماس بگیرید.",
             path="/kharid-apartman-rajaei-shahr/",
-            keywords=["خرید آپارتمان رجایی‌شهر", "خرید آپارتمان در رجایی‌شهر کرج", "آپارتمان فروشی رجایی‌شهر", "آپارتمان فروشی رجایی‌شهر کرج",
-                      "خرید خانه رجایی‌شهر", "خانه فروشی رجایی‌شهر", "خرید آپارتمان کرج", "آپارتمان فروشی کرج", "خرید ملک رجایی‌شهر",
-                      "مشاور خرید آپارتمان کرج", "املاک رجایی‌شهر", "دفتر املاک رجایی‌شهر"] + listing_kw + ["املاک", "املاک آداک"],
-            image=OG_DEFAULT,
-            schemas=[faq_schema(faqs.get("buy", [])), breadcrumb([("خانه", "/"), ("فایل املاک", "/files/"), ("خرید آپارتمان در رجایی‌شهر", "/kharid-apartman-rajaei-shahr/")])],
+            keywords=["خرید آپارتمان رجایی‌شهر", "خرید آپارتمان کرج", "اجاره آپارتمان کرج", "املاک رجایی‌شهر", "املاک آداک"],
+            schemas=[faq_schema(faqs.get("buy", [])), breadcrumb([("خانه", "/"), ("خرید آپارتمان در رجایی‌شهر", "/kharid-apartman-rajaei-shahr/")])],
         ),
         "forosh-melk-karaj/index.html": dict(
-            title="فروش ملک در کرج | سپردن ملک به املاک آداک رجایی‌شهر",
-            desc="فروش آپارتمان و ملک در کرج و رجایی‌شهر: ملک خود را به دفتر املاک آداک بسپارید؛ معرفی با کد اختصاصی و عکس در سایت، بدون انتشار اطلاعات و نشانی مالک.",
+            title="فروش و اجارهٔ ملک در کرج | املاک آداک",
+            desc="ملک خود را برای بررسی دفتر املاک آداک ثبت کنید. اطلاعات مالک و نشانی دقیق در سایت منتشر نمی‌شود.",
             path="/forosh-melk-karaj/",
-            keywords=["فروش ملک کرج", "فروش ملک در کرج", "فروش آپارتمان کرج", "فروش آپارتمان رجایی‌شهر", "سپردن ملک", "سپردن ملک برای فروش",
-                      "سپردن ملک به املاک", "فروش خانه کرج", "فروش فوری آپارتمان کرج", "ثبت فایل فروش ملک", "مشاور فروش ملک کرج",
-                      "دفتر املاک کرج", "املاک رجایی‌شهر", "املاک", "املاک آداک"],
+            keywords=["فروش ملک کرج", "اجاره ملک کرج", "سپردن ملک", "ثبت فایل فروش", "املاک آداک"] + BASE_KEYWORDS,
             image=SITE + "/assets/office/adak-office-interior.webp",
-            schemas=[{"@type": "Service", "name": "فروش و سپردن ملک در کرج", "serviceType": "مشاورهٔ فروش ملک",
+            schemas=[{"@type": "Service", "name": "فروش و اجارهٔ ملک در کرج", "serviceType": "مشاورهٔ فروش و اجارهٔ ملک",
                       "provider": {"@id": SITE + "/#agency"}, "areaServed": AGENT["areaServed"], "url": SITE + "/forosh-melk-karaj/"},
-                     faq_schema(faqs.get("sell", [])), breadcrumb([("خانه", "/"), ("فروش ملک در کرج", "/forosh-melk-karaj/")])],
-        ),
-        "tour/index.html": dict(
-            title="تور ۳۶۰ درجه آپارتمان ۱۵۰ متری کرج | بازدید آنلاین آداک",
-            desc="تور مجازی و بازدید ۳۶۰ درجه آپارتمان ۱۵۰ متری سه‌خوابه در کرج؛ پذیرایی، آشپزخانه، اتاق خواب، بالکن و لابی را آنلاین ببینید و بعد بازدید حضوری هماهنگ کنید.",
-            path="/tour/",
-            keywords=["تور مجازی آپارتمان", "تور ۳۶۰ درجه", "بازدید ۳۶۰ درجه", "بازدید آنلاین", "بازدید آنلاین آپارتمان", "بازدید مجازی ملک",
-                      "تور مجازی آپارتمان کرج", "آپارتمان ۱۵۰ متری کرج", "آپارتمان سه‌خوابه کرج", "پانورامای ۳۶۰ آپارتمان"] + BASE_KEYWORDS,
-            image=SITE + "/assets/tour/150/living-360-thumb.jpg",
-            schemas=[breadcrumb([("خانه", "/"), ("بازدید ۳۶۰ درجه", "/bazdid-360/"), ("تور مجازی", "/tour/")])],
-        ),
-        "tour/adk-06/index.html": dict(
-            title="تور مجازی ۳۶۰ درجه آپارتمان کد ۰۶ | بازدید آنلاین املاک آداک",
-            desc="بازدید آنلاین ۳۶۰ درجه از فایل کد ۰۶ املاک آداک؛ راهرو و آسانسور، پذیرایی، بالکن و اتاق‌خواب‌ها را آنلاین ببینید و بعد بازدید حضوری هماهنگ کنید.",
-            path="/tour/adk-06/",
-            keywords=["تور مجازی آپارتمان", "تور ۳۶۰ درجه", "بازدید ۳۶۰ درجه", "بازدید آنلاین", "بازدید آنلاین آپارتمان",
-                      "بازدید مجازی ملک", "تور مجازی آپارتمان کرج", "پانورامای ۳۶۰ آپارتمان"] + BASE_KEYWORDS,
-            image=SITE + "/assets/tour/u2/living-360-thumb.jpg",
-            schemas=[breadcrumb([("خانه", "/"), ("بازدید ۳۶۰ درجه", "/bazdid-360/"), ("تور مجازی کد ۰۶", "/tour/adk-06/")])],
+                     faq_schema(faqs.get("sell", [])), breadcrumb([("خانه", "/"), ("فروش و اجارهٔ ملک", "/forosh-melk-karaj/")])],
         ),
         "rahnama-bazdid-apartman/index.html": dict(
-            title="چک‌لیست بازدید آپارتمان قبل از خرید | راهنمای املاک آداک کرج",
-            desc="هنگام بازدید آپارتمان قبل از خرید چه چیزهایی را ببینید و بپرسید؟ چک‌لیست ساختمان، تأسیسات، نور و صدا، مدارک و هزینه‌ها؛ برای بازدید حضوری و آنلاین.",
+            title="چک‌لیست بازدید آپارتمان قبل از خرید | املاک آداک",
+            desc="هنگام بازدید حضوری آپارتمان چه چیزهایی را ببینید: ساختمان، نور، تأسیسات، مدارک و محله. راهنمای املاک آداک در کرج.",
             path="/rahnama-bazdid-apartman/",
-            keywords=["چک لیست بازدید آپارتمان", "چک‌لیست خرید آپارتمان", "نکات بازدید آپارتمان", "نکات خرید آپارتمان",
-                      "قبل از خرید آپارتمان چه چیزهایی را چک کنیم", "بازدید آپارتمان قبل از خرید", "راهنمای خرید آپارتمان",
-                      "خرید آپارتمان کرج", "بازدید آنلاین آپارتمان", "بازدید ۳۶۰ درجه"] + BASE_KEYWORDS,
-            image=SITE + "/assets/empty/08.webp", og_type="article",
+            keywords=["چک‌لیست بازدید آپارتمان", "نکات خرید آپارتمان", "بازدید آپارتمان قبل از خرید", "خرید آپارتمان کرج"] + BASE_KEYWORDS,
+            image=SITE + "/assets/office/adak-office-front.webp", og_type="article",
             schemas=[{"@type": "Article", "headline": "چک‌لیست بازدید آپارتمان قبل از خرید",
-                      "inLanguage": "fa-IR", "datePublished": "2026-11-13", "dateModified": "2026-11-13",
+                      "inLanguage": "fa-IR", "datePublished": "2026-11-13", "dateModified": "2026-12-06",
                       "author": {"@id": SITE + "/#agency"}, "publisher": {"@id": SITE + "/#agency"},
-                      "image": SITE + "/assets/empty/08.webp", "mainEntityOfPage": SITE + "/rahnama-bazdid-apartman/"},
+                      "image": SITE + "/assets/office/adak-office-front.webp",
+                      "mainEntityOfPage": SITE + "/rahnama-bazdid-apartman/"},
                      faq_schema(faqs.get("guide", [])),
                      breadcrumb([("خانه", "/"), ("خرید آپارتمان در رجایی‌شهر", "/kharid-apartman-rajaei-shahr/"),
                                  ("چک‌لیست بازدید آپارتمان", "/rahnama-bazdid-apartman/")])],
         ),
+        "darkhast-melk/index.html": dict(
+            title="درخواست ملک | املاک آداک کرج",
+            desc="درخواست خرید، اجاره یا پیش‌خرید را برای دفتر املاک آداک ثبت کنید. فهرست عمومی سایت فعلاً خالی است و پیگیری با دفتر است.",
+            path="/darkhast-melk/",
+            keywords=["درخواست ملک", "درخواست خرید آپارتمان کرج", "اجاره آپارتمان کرج", "املاک آداک"] + BASE_KEYWORDS,
+            schemas=[breadcrumb([("خانه", "/"), ("درخواست ملک", "/darkhast-melk/")])],
+        ),
+        "sabt-file/index.html": dict(
+            title="ثبت ملک | املاک آداک کرج",
+            desc="ملک خود را برای فروش یا اجاره نزد املاک آداک ثبت کنید. مشخصات برای بررسی دفتر فرستاده می‌شود و در سایت عمومی منتشر نمی‌شود.",
+            path="/sabt-file/",
+            keywords=["ثبت ملک", "سپردن ملک برای فروش", "اجاره دادن ملک کرج", "املاک آداک"] + BASE_KEYWORDS,
+            schemas=[breadcrumb([("خانه", "/"), ("ثبت ملک", "/sabt-file/")])],
+        ),
         "privacy.html": dict(
             title="حریم خصوصی | املاک آداک",
-            desc="شیوهٔ نمایش اطلاعات فایل‌های ملکی در سایت املاک آداک و حفظ محرمانگی اطلاعات مالکان.",
+            desc="شیوهٔ نگهداری اطلاعات فرم‌های درخواست و ثبت ملک در املاک آداک، و آنچه در صفحات عمومی منتشر نمی‌شود.",
             path="/privacy.html",
             keywords=["املاک آداک", "حریم خصوصی"],
             robots="index,follow",
             schemas=[breadcrumb([("خانه", "/"), ("حریم خصوصی", "/privacy.html")])],
         ),
     }
-    fills = {
-        "bazdid-360/index.html": [("tours", mini_cards([(p, safe_path(p["tour_url"]), "تور ۳۶۰") for p in with_tour]))],
-        "daftar-amlak-karaj/index.html": [("files", mini_cards([(p, f"/p/{p['slug']}", "") for p in published[:3]]))],
-        "index.html": [("cards", "".join(card_html(p) for p in published[:3]))]
-                      + ([("tourcards", "".join(tour_card_html(p) for p in with_tour))] if with_tour else []),
-        "kharid-apartman-rajaei-shahr/index.html": [("files", mini_cards([(p, f"/p/{p['slug']}", "") for p in published[:3]]))],
-        "rahnama-bazdid-apartman/index.html": [("files", mini_cards([(p, f"/p/{p['slug']}", "") for p in published[:3]]))],
-        "forosh-melk-karaj/index.html": [("files", mini_cards([(p, f"/p/{p['slug']}", "") for p in published[:2]]))],
-        "files/index.html": [("cards", "".join(card_html(p, eager=(i == 0)) for i, p in enumerate(published)))],
-    }
     for rel, cfg in static.items():
         page = read(rel)
-        for name, inner in fills.get(rel, []):
-            page = fill(page, name, inner)
-        write(rel, apply_head(page, seo_block(cfg["title"], cfg["desc"], cfg["path"], cfg["keywords"],
-                                                   image=cfg.get("image", OG_DEFAULT), og_type=cfg.get("og_type", "website"),
-                                                   robots=cfg.get("robots", "index,follow,max-image-preview:large"),
-                                                   schemas=cfg.get("schemas", ()))))
+        write(rel, apply_head(page, seo_block(
+            cfg["title"], cfg["desc"], cfg["path"], cfg["keywords"],
+            image=cfg.get("image", OG_DEFAULT), og_type=cfg.get("og_type", "website"),
+            robots=cfg.get("robots", "index,follow,max-image-preview:large"),
+            schemas=cfg.get("schemas", ()))))
 
-    # ---- hand-built listing page (adk-019 -> property.html) -----------------
-    hb = by_slug.get(HANDBUILT)
-    if hb:
-        img = abs_url("/assets/original/06_listing.webp")
-        template = apply_head(template, seo_block(listing_title(hb), listing_desc(hb), f"/p/{HANDBUILT}",
-                                                  listing_keywords(hb), image=img, og_type="article",
-                                                  schemas=listing_schemas(hb, HANDBUILT)))
-        write("property.html", template)
+    pdir = os.path.join(ROOT, "p")
+    if os.path.isdir(pdir):
+        for name in os.listdir(pdir):
+            if name.endswith(".html"):
+                os.remove(os.path.join(pdir, name))
 
-    # ---- pre-rendered listing pages -----------------------------------------
-    os.makedirs(os.path.join(ROOT, "p"), exist_ok=True)
-    wanted = set()
-    for p in published:
-        slug = p["slug"]
-        if slug == HANDBUILT:
-            continue
-        imgs = listing_images(p, webp=False)
-        page = apply_head(template, seo_block(listing_title(p), listing_desc(p), f"/p/{slug}", listing_keywords(p),
-                                              image=abs_url(imgs[0]) if imgs else OG_DEFAULT, og_type="article",
-                                              schemas=listing_schemas(p, slug)))
-        page = re.sub(r"<main id=\"main\">.*?</main>", lambda _: render_listing_main(p, slug), page, count=1, flags=re.S)
-        page = page.replace("<!DOCTYPE html>", "<!DOCTYPE html>" + GENERATED_MARK, 1)
-        if "/listing-gallery.js" not in page:
-            page = page.replace('<script src="/property-page.js" defer></script>',
-                                '<script src="/property-page.js" defer></script>'
-                                '<script src="/listing-gallery.js" defer></script>', 1)
-        write(f"p/{slug}.html", page)
-        wanted.add(f"{slug}.html")
-    for name in os.listdir(os.path.join(ROOT, "p")):  # drop pages of unpublished/removed listings
-        full = os.path.join(ROOT, "p", name)
-        if name.endswith(".html") and name not in wanted:
-            with open(full, encoding="utf-8") as f:
-                if GENERATED_MARK in f.read(400):
-                    os.remove(full)
-
-    # ---- routing: one explicit rule per published listing (processed before netlify.toml) ----
-    rules = ["# generated by scripts/build_seo.py - do not edit by hand"]
-    rules += [f"/p/{p['slug']}  /property.html  200" if p["slug"] == HANDBUILT else f"/p/{p['slug']}  /p/{p['slug']}.html  200" for p in published]
+    rules = [
+        "# generated by scripts/build_seo.py - do not edit by hand",
+        "/tour           /files/  301",
+        "/tour/          /files/  301",
+        "/tour/*         /files/  301",
+        "/bazdid-360     /files/  301",
+        "/bazdid-360/    /files/  301",
+        "/p/*            /files/  301",
+        "/property/*     /files/  301",
+        "/property.html  /files/  301",
+        "/qr.html        /files/  301",
+        "/inventory.html /files/  301",
+    ]
     write("_redirects", "\n".join(rules) + "\n")
+    write(".htaccess", htaccess([]))
+    write("deploy/nginx-amlakadak.conf", nginx_conf([]))
 
-    # ---- Apache/LiteSpeed config for self-hosting (translated from _headers + the rules above) ----
-    write(".htaccess", htaccess(published))
-    write("deploy/nginx-amlakadak.conf", nginx_conf(published))
-
-    # ---- sitemap ---------------------------------------------------------------
-    urls = [("/", 1.0, "weekly", ["/assets/og-adak.jpg", "/assets/office/adak-office-interior.webp"]),
-            ("/files/", 0.9, "weekly", []),
-            ("/darkhast-melk/", 0.9, "weekly", []),
-            ("/sabt-file/", 0.9, "weekly", []),
-            ("/bazdid-360/", 0.9, "monthly", ["/assets/tour/150/living-360-thumb.jpg"]),
-            ("/kharid-apartman-rajaei-shahr/", 0.9, "weekly", ["/assets/empty/08.webp"]),
-            ("/forosh-melk-karaj/", 0.8, "monthly", ["/assets/office/adak-office-interior.webp"]),
-            ("/daftar-amlak-karaj/", 0.9, "monthly", ["/assets/office/adak-office-front.webp", "/assets/office/adak-office-interior.webp"]),
-            ("/tour/", 0.7, "monthly", ["/assets/tour/150/living-360-thumb.jpg"]),
-            ("/rahnama-bazdid-apartman/", 0.8, "monthly", ["/assets/empty/08.webp"]),
-            ("/tour/adk-06/", 0.7, "monthly", ["/assets/tour/u2/living-360-thumb.jpg"])]
-    urls += [(f"/p/{p['slug']}", 0.8, "weekly", listing_images(p)) for p in published]
-    urls.append(("/privacy.html", 0.2, "yearly", []))
+    urls = [
+        ("/", 1.0, "weekly", ["/assets/og-adak.jpg", "/assets/office/adak-office-front.webp"]),
+        ("/files/", 0.9, "weekly", []),
+        ("/darkhast-melk/", 0.9, "weekly", []),
+        ("/sabt-file/", 0.9, "weekly", []),
+        ("/kharid-apartman-rajaei-shahr/", 0.8, "monthly", []),
+        ("/forosh-melk-karaj/", 0.8, "monthly", ["/assets/office/adak-office-interior.webp"]),
+        ("/daftar-amlak-karaj/", 0.9, "monthly", ["/assets/office/adak-office-front.webp", "/assets/office/adak-office-interior.webp"]),
+        ("/rahnama-bazdid-apartman/", 0.7, "monthly", ["/assets/office/adak-office-front.webp"]),
+        ("/privacy.html", 0.2, "yearly", []),
+    ]
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     for path, prio, freq, imgs in urls:
@@ -837,14 +739,11 @@ def main():
                    + "</url>")
     out.append("</urlset>")
     write("sitemap.xml", "\n".join(out) + "\n")
-    if os.environ.get("NETLIFY"):  # proof for the deploy check that the build step really ran
-        from datetime import datetime, timezone
-        write("build-info.txt", f"build_seo {datetime.now(timezone.utc).isoformat(timespec='seconds')} listings={len(published)}\n")
-    print(f"build_seo: {len(published)} listings, {len(wanted)} pre-rendered, {len(urls)} sitemap URLs")
+    print(f"build_seo: catalogue empty, {len(urls)} sitemap URLs, retired routes -> /files/")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Exception as exc:  # never break the deploy; committed files stay as they are
+    except Exception as exc:
         print(f"build_seo: skipped ({exc!r})", file=sys.stderr)

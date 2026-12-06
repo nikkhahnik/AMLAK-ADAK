@@ -1,0 +1,2 @@
+[      32ms] ReferenceError: loadDraft is not defined
+    at http://127.0.0.1:8765/darkhast-melk/:412:1

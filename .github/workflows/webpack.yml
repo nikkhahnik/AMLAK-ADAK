@@ -15,9 +15,10 @@ jobs:
         run: |
           set -euo pipefail
           test -f index.html
-          test -f property.html
+          test -f files/index.html
           test -f privacy.html
-          test -f qr.html
+          test -f darkhast-melk/index.html
+          test -f sabt-file/index.html
           test -f admin/index.html
           test -f .pages.yml
           test -f netlify.toml

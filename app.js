@@ -1,29 +1,22 @@
-(()=>{'use strict';
-const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q));
-const menu=$('#menu-toggle'), nav=$('#main-nav');if(menu&&nav){menu.addEventListener('click',()=>{const on=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(on));});$$('#main-nav a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}));}
-$$('#year').forEach(el=>el.textContent=String(new Date().getFullYear()));
-const search=$('#property-search'),type=$('#property-type'),card=$('#first-property'),empty=$('#search-empty');
-function filter(){const s=(search?.value||'').trim().toLowerCase(),t=type?.value||'all';const cards=[...document.querySelectorAll('.dynamic-property-card')];if(card)cards.unshift(card);if(!cards.length)return;let found=false;cards.forEach(el=>{const cat=el.dataset.category||'apartment';const text=el.dataset.search||'آپارتمان ۱۵۰ ملک کد ۰۱ 01 adk-01 کرج سه خواب';const on=(t==='all'||t===cat)&&(!s||text.includes(s));el.style.display=on?'':'none';found ||= on;});if(empty)empty.style.display=found?'none':'block';}
-search?.addEventListener('input',filter);type?.addEventListener('change',filter);window.addEventListener('adak-list-ready',filter);
-const originalIds=[6,8,7,12,3,10,1,9,11,5,4];
-const originals=originalIds.map((n,j)=>({src:`assets/original/${String(n).padStart(2,'0')}_listing.webp`,caption:['پذیرایی','نمای سرتاسری پذیرایی','آشپزخانه باز و جزیره','اتاق خواب','پذیرایی از زاویه دیگر','نشیمن و پنجره‌ها','فضای اتاق','فضای داخلی','غذاخوری','آشپزخانه و غذاخوری','پذیرایی'][j]}));
-const empties=['پذیرایی تخلیه‌شده','نمای تخلیه‌شده فضای نشیمن','نمای باز فضای اصلی','فضای داخلی بدون اثاثیه','آشپزخانه بدون وسایل متحرک','اتاق تخلیه‌شده','نمای دیگر فضای نشیمن','آشپزخانه'].map((s,j)=>({src:`assets/empty/${String(j+1).padStart(2,'0')}.webp`,caption:s+' · شبیه‌سازی دیجیتال'}));
-let active='original',idx=0, lastFocus=null; const sets={original:originals,empty:empties};
-const grid=$('#photo-grid'),digital=$('#digital-note'),tabs={original:$('#tab-original'),empty:$('#tab-empty')};
-function openGallery(set,index){if(!$('#lightbox'))return;active=set;idx=index;lastFocus=document.activeElement;$('#lightbox').classList.add('open');$('#lightbox').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';showPhoto();$('#lightbox-close')?.focus();}
-function showPhoto(){const set=sets[active];if(!set||!set[idx])return;$('#lightbox-image').src=set[idx].src;$('#lightbox-image').alt=set[idx].caption;$('#lightbox-counter').textContent=`${idx+1} / ${set.length}`;$('#lightbox-caption').textContent=set[idx].caption+(active==='empty'?' · شبیه‌سازی، نه عکس مستند':' · تصویر اصلی ملک');}
-function closeGallery(){const l=$('#lightbox');if(!l)return;l.classList.remove('open');l.setAttribute('aria-hidden','true');document.body.style.overflow='';$('#lightbox-image').removeAttribute('src');lastFocus?.focus?.();}
-function movePhoto(step){idx=(idx+step+sets[active].length)%sets[active].length;showPhoto();}
-function selectTab(key){active=key;for(const k of Object.keys(tabs))tabs[k]?.setAttribute('aria-selected',String(k===key));if(grid){grid.replaceChildren();sets[key].forEach((photo,j)=>{const btn=document.createElement('button');btn.type='button';btn.setAttribute('aria-label','بزرگنمایی '+photo.caption);const img=document.createElement('img');img.src=photo.src;img.alt=photo.caption;img.loading='lazy';btn.append(img);btn.addEventListener('click',()=>openGallery(key,j));grid.append(btn);});}digital?.classList.toggle('show',key==='empty');const counter=$('#media-counter');if(counter)counter.textContent=key==='empty'?'نمای تخلیه‌شده، شبیه‌سازی دیجیتال · '+sets[key].length+' تصویر':'عکس‌های اصلی با نور و رنگ اصلاح‌شده · '+sets[key].length+' تصویر';}
-if(grid){selectTab('original');tabs.original?.addEventListener('click',()=>selectTab('original'));tabs.empty?.addEventListener('click',()=>selectTab('empty'));}
-$$('.mosaic-photo').forEach(el=>el.addEventListener('click',()=>openGallery(el.dataset.photoSet,Number(el.dataset.photoIndex))));$('#view-all')?.addEventListener('click',()=>{document.getElementById('photos')?.scrollIntoView({behavior:'smooth'});});$('#lightbox-close')?.addEventListener('click',closeGallery);$('#lightbox-prev')?.addEventListener('click',()=>movePhoto(-1));$('#lightbox-next')?.addEventListener('click',()=>movePhoto(1));$('#lightbox')?.addEventListener('click',e=>{if(e.target===$('#lightbox'))closeGallery();});
-document.addEventListener('keydown',e=>{if(!$('#lightbox')?.classList.contains('open'))return;if(e.key==='Escape'){e.preventDefault();closeGallery();}if(e.key==='ArrowRight'){e.preventDefault();movePhoto(-1);}if(e.key==='ArrowLeft'){e.preventDefault();movePhoto(1);}});
-let toastHandle;function toast(s){const el=$('#share-toast');if(!el)return;el.textContent=s;el.classList.add('show');clearTimeout(toastHandle);toastHandle=setTimeout(()=>el.classList.remove('show'),2500);}
-$('#share-btn')?.addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);toast('لینک صفحه کپی شد');}else{toast('لینک را از نوار نشانی مرورگر کپی کنید');}}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری انجام نشد');}});
-// QR is never generated from an unhosted file, draft editor, localhost, or non-HTTPS link.
-function validPublic(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname.includes('.')&&!['localhost','127.0.0.1'].includes(u.hostname)&&!u.hostname.endsWith('.local')&&!u.username&&!u.password&&!u.hash;}catch{return false;}}
-const qrInput=$('#qr-url'),qrBox=$('#qr-code'),qrStatus=$('#qr-status'),qrPrint=$('#qr-print'),qrDownload=$('#qr-download');
-if(qrInput){const requested=new URLSearchParams(location.search).get('url');let live=location.protocol==='https:'?new URL('/p/adk-019',location.origin).href:'';if(requested){try{live=new URL(requested,location.origin).href}catch{}}if(live)qrInput.value=live;let svgText='';let qrSlug='';const setCard=(slug,title)=>{qrSlug=slug||'';const t=document.getElementById('qr-card-title'),c=document.getElementById('qr-code-line'),b=document.getElementById('qr-back');if(t)t.textContent=title?('فایل منتخب آداک · '+title):'فایل منتخب آداک';if(c)c.textContent=slug?('ADAAK / '+slug.toUpperCase()):'ADAAK REAL ESTATE';if(b&&slug)b.href='/p/'+slug;};const slugOf=u=>{try{const m=new URL(u,location.origin).pathname.match(/^\/p\/([a-z0-9-]+)\/?$/i);return m?m[1]:''}catch{return''}};const syncCard=()=>{const sl=slugOf(qrInput.value.trim());if(!sl){setCard('','');return;}fetch('/properties.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{const p=d.find(x=>x.slug===sl);setCard(sl,p?p.title:'');}).catch(()=>setCard(sl,''));};qrInput.addEventListener('change',syncCard);syncCard();
-const build=()=>{const url=qrInput.value.trim();qrBox?.replaceChildren();qrPrint.disabled=qrDownload.disabled=true;if(!validPublic(url)){qrStatus.textContent='لطفاً آدرس عمومی صفحه ملک با https وارد کنید. فایل محلی یا آدرس موقت معتبر نیست.';return;}try{if(typeof window.ADAAK_QR!=='function')throw Error('qr generator not loaded');const qr=new window.ADAAK_QR(-1,0);qr.addData(url);qr.make();const n=qr.getModuleCount(),margin=4;let rects='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))rects+=`<rect x="${x+margin}" y="${y+margin}" width="1" height="1"/>`;svgText=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+margin*2} ${n+margin*2}" shape-rendering="crispEdges" aria-label="QR code"><rect width="100%" height="100%" fill="white"/><g fill="#081d2c">${rects}</g></svg>`;qrBox.innerHTML=svgText;qrStatus.textContent='QR برای این نشانی ساخته شد. قبل از چاپ، حتماً با دوربین گوشی اسکن و باز شدن صفحه را آزمایش کنید.';qrPrint.disabled=qrDownload.disabled=false;}catch(err){qrStatus.textContent='تولید QR ممکن نشد. یک نشانی کوتاه‌تر وارد کنید.';}};
-$('#qr-build')?.addEventListener('click',build);qrPrint?.addEventListener('click',()=>{if(svgText)window.print();});qrDownload?.addEventListener('click',()=>{if(!svgText)return;const blob=new Blob([svgText],{type:'image/svg+xml'}),href=URL.createObjectURL(blob);const a=document.createElement('a');a.download=(qrSlug?('ADAAK-'+qrSlug.toUpperCase()):'ADAAK')+'-QR.svg';a.href=href;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);});if(live)build();}
+(()=>{
+'use strict';
+const menu=document.getElementById('menu-toggle');
+const nav=document.getElementById('main-nav');
+if(menu&&nav){
+  menu.addEventListener('click',()=>{
+    const open=nav.classList.toggle('open');
+    menu.setAttribute('aria-expanded',String(open));
+  });
+  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
+    nav.classList.remove('open');
+    menu.setAttribute('aria-expanded','false');
+  }));
+}
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+document.querySelectorAll('#year').forEach(el=>{el.textContent=fa(new Date().getFullYear());});
+const path=location.pathname.replace(/\/index\.html$/,'/')||'/';
+document.querySelectorAll('.main-nav a, .footer-links a').forEach(a=>{
+  const href=a.getAttribute('href')||'';
+  if(href==='/'?path==='/':path===href||path.startsWith(href)) a.setAttribute('aria-current','page');
+});
 })();
