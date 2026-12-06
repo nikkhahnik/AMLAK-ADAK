@@ -1,1 +1,0 @@
-[    7992ms] [ERROR] Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST')) @ http://127.0.0.1:8765/api/submit:1
