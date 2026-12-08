@@ -169,3 +169,62 @@ html:not([data-theme="dark"]) .theme-toggle .i-sun{display:none}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
+
+/* Property listing cards and the per-file page (sample layout, site colors). */
+.file-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.file-card{display:flex;flex-direction:column;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);color:inherit;height:100%}
+.file-card:hover{border-color:var(--ink)}
+.file-card picture,.file-card img{width:100%;height:220px;object-fit:cover;object-position:center 42%;background:#ded7c9}
+.file-card div{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.file-card h2,.file-card h3{font-size:20px;margin:2px 0}
+.file-card p{color:var(--muted);margin:0;font-size:15px}
+.file-price{margin-top:8px;color:var(--ink);font-size:18px;font-weight:760}
+
+.prop-page{padding:28px 0 40px}
+.prop-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:22px;align-items:start}
+.prop-info{display:grid;gap:14px}
+.prop-gallery,.prop-card,.prop-location{background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.prop-card,.prop-location{padding:22px}
+.prop-viewer{position:relative;background:#ded7c9}
+.prop-viewer>button{padding:0;display:block;width:100%;border:0;background:none;cursor:zoom-in}
+.prop-viewer picture,.prop-viewer img{display:block;width:100%;height:520px;object-fit:cover;object-position:center 42%}
+.prop-caption{position:absolute;bottom:14px;inset-inline-start:14px;padding:3px 12px;border-radius:28px;background:rgba(16,37,59,.88);color:#fff;font-size:13px;pointer-events:none}
+.prop-thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:7px;padding:10px}
+.prop-thumb{cursor:pointer;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none}
+.prop-thumb[aria-pressed="true"]{border-color:var(--copper)}
+.prop-thumb img{display:block;width:100%;height:67px;object-fit:cover;object-position:center 42%}
+.prop-code{margin:0;color:var(--muted);font-size:13px;font-weight:700}
+.prop-pill{display:inline-block;margin-top:8px;border:1px solid var(--line);color:var(--copper);border-radius:30px;padding:2px 11px;font-size:13px;font-weight:750}
+.prop-lead{color:var(--muted);margin:10px 0 0}
+.prop-title{font-size:clamp(23px,3.8vw,40px);margin:6px 0;line-height:1.55}
+.prop-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:9px;margin:16px 0}
+.prop-stat{background:var(--bg);border-radius:12px;text-align:center;padding:10px 4px}
+.prop-stat b{display:block;color:var(--ink);font-size:18px}
+.prop-stat span{display:block;font-size:12px;color:var(--muted)}
+.prop-price{background:var(--ink);color:var(--bg);border-radius:15px;padding:12px 16px}
+.prop-price small{display:block;font-size:12px;opacity:.8}
+.prop-price strong{display:block;font-size:clamp(20px,3vw,26px);font-weight:760;line-height:1.5}
+.prop-price span{display:block;font-size:13px;opacity:.9}
+.prop-features{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 0;padding:0;list-style:none}
+.prop-features li{padding:3px 10px;border:1px solid var(--line);border-radius:30px;font-size:13px;background:var(--bg)}
+.prop-hint{border-top:1px solid var(--line);margin:16px 0 0;padding-top:12px;color:var(--muted);font-size:14px}
+.prop-cta{margin-top:14px}
+.prop-location h2{font-size:18px;margin:0}
+.prop-location p{margin:6px 0 12px;color:var(--muted)}
+.prop-photonote{margin:0;color:var(--muted);font-size:13px}
+.prop-lightbox{border:0;border-radius:18px;background:#13202c;color:#fff;padding:10px;width:min(920px,94vw);max-height:94vh}
+.prop-lightbox::backdrop{background:rgba(8,16,24,.86)}
+.prop-lightbox img{width:100%;height:min(75vh,760px);object-fit:contain;background:#0c141c}
+.prop-lightbox-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px}
+.prop-lightbox-tools button{background:#F6F3EE;color:#10253B;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-weight:700}
+@media(max-width:799px){
+  .prop-shell{grid-template-columns:1fr;gap:12px}
+  .prop-viewer picture,.prop-viewer img{height:clamp(260px,92vw,460px)}
+  .prop-card,.prop-location{padding:18px}
+  .prop-thumb img{height:52px}
+}
+@media print{
+  .prop-thumbs,.site-header,.footer,.prop-cta{display:none}
+  .prop-shell{grid-template-columns:1fr 1.1fr}
+  .prop-viewer picture,.prop-viewer img{height:340px}
+}

@@ -605,6 +605,8 @@ def nginx_conf(published):
 
 
 def main():
+    import build_properties
+    catalogue = build_properties.publish()
     faqs = json.loads(read(FAQ_FILE)) if os.path.exists(os.path.join(ROOT, FAQ_FILE)) else {}
     office = dict(AGENT, url=SITE + "/daftar-amlak-karaj/")
     office["mainEntityOfPage"] = SITE + "/daftar-amlak-karaj/"
@@ -621,7 +623,9 @@ def main():
         ),
         "files/index.html": dict(
             title="فایل‌ها و درخواست‌ها | املاک آداک",
-            desc="فهرست عمومی املاک آداک فعلاً خالی است. درخواست خرید یا اجاره را ثبت کنید، یا ملک خود را برای بررسی دفتر بفرستید.",
+            desc=("فایل‌های منتشرشدهٔ املاک آداک در کرج. مشخصات، عکس و قیمت هر ملک در صفحهٔ خودش است. نام مالک، تلفن مالک و پلاک منتشر نمی‌شود."
+                  if catalogue else
+                  "فهرست عمومی املاک آداک فعلاً خالی است. درخواست خرید یا اجاره را ثبت کنید، یا ملک خود را برای بررسی دفتر بفرستید."),
             path="/files/",
             keywords=["فایل املاک", "درخواست ملک کرج", "ثبت ملک کرج", "املاک آداک"] + BASE_KEYWORDS,
             schemas=[breadcrumb([("خانه", "/"), ("فایل‌ها و درخواست‌ها", "/files/")])],
@@ -636,7 +640,7 @@ def main():
         ),
         "kharid-apartman-rajaei-shahr/index.html": dict(
             title="خرید آپارتمان در رجایی‌شهر کرج | املاک آداک",
-            desc="مشاورهٔ خرید و اجارهٔ آپارتمان در رجایی‌شهر کرج با املاک آداک. فهرست سایت خالی است؛ درخواست خود را ثبت کنید یا با دفتر تماس بگیرید.",
+            desc="مشاورهٔ خرید و اجارهٔ آپارتمان در رجایی‌شهر کرج با املاک آداک. فایل‌های منتشرشده در بخش فایل‌ها هستند؛ اگر بین آن‌ها نبود، درخواست بدهید.",
             path="/kharid-apartman-rajaei-shahr/",
             keywords=["خرید آپارتمان رجایی‌شهر", "خرید آپارتمان کرج", "اجاره آپارتمان کرج", "املاک رجایی‌شهر", "املاک آداک"],
             schemas=[faq_schema(faqs.get("buy", [])), breadcrumb([("خانه", "/"), ("خرید آپارتمان در رجایی‌شهر", "/kharid-apartman-rajaei-shahr/")])],
@@ -668,7 +672,7 @@ def main():
         ),
         "darkhast-melk/index.html": dict(
             title="درخواست ملک | املاک آداک کرج",
-            desc="درخواست خرید، اجاره یا پیش‌خرید را برای دفتر املاک آداک ثبت کنید. فهرست عمومی سایت فعلاً خالی است و پیگیری با دفتر است.",
+            desc="درخواست خرید، اجاره یا پیش‌خرید را برای دفتر املاک آداک ثبت کنید. پیگیری با دفتر است و اطلاعات تماس شما منتشر نمی‌شود.",
             path="/darkhast-melk/",
             keywords=["درخواست ملک", "درخواست خرید آپارتمان کرج", "اجاره آپارتمان کرج", "املاک آداک"] + BASE_KEYWORDS,
             schemas=[breadcrumb([("خانه", "/"), ("درخواست ملک", "/darkhast-melk/")])],
@@ -731,6 +735,8 @@ def main():
         ("/rahnama-bazdid-apartman/", 0.7, "monthly", ["/assets/office/adak-office-front.webp"]),
         ("/privacy.html", 0.2, "yearly", []),
     ]
+    for item in catalogue:
+        urls.append((item["path"], 0.8, "weekly", [item["image"]]))
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     for path, prio, freq, imgs in urls:
@@ -739,7 +745,7 @@ def main():
                    + "</url>")
     out.append("</urlset>")
     write("sitemap.xml", "\n".join(out) + "\n")
-    print(f"build_seo: catalogue empty, {len(urls)} sitemap URLs, retired routes -> /files/")
+    print(f"build_seo: {len(catalogue)} properties, {len(urls)} sitemap URLs, retired routes -> /files/")
 
 
 if __name__ == "__main__":
