@@ -50,7 +50,7 @@ function body(): array {
 
 // ---- auth ------------------------------------------------------------------
 function secretKey(): string {
-    return hash('sha256', 'adak-admin|' . cfg('ADMIN_PASSWORD') . '|' . cfg('GITHUB_TOKEN') . '|' . cfg('ADMIN_USER'), true);
+    return hash('sha256', 'adak-admin|' . cfg('ADMIN_PASSWORD') . '|' . (cfg('ADMIN_SESSION_SECRET') ?: cfg('GITHUB_TOKEN')) . '|' . cfg('ADMIN_USER'), true);
 }
 function sign(string $exp): string {
     return rtrim(strtr(base64_encode(hash_hmac('sha256', $exp, secretKey(), true)), '+/', '-_'), '=');
@@ -104,110 +104,11 @@ function noteFail(string $ip): void {
 }
 function clearFails(string $ip): void { @unlink(lockFile($ip)); }
 
-// ---- GitHub (source of truth; a GitHub Action rebuilds and uploads the site) ----
-function gh(string $path, string $method = 'GET', ?array $payload = null): array {
-    $repo = cfg('GITHUB_REPO', 'nikkhahnik/AMLAK-ADAK');
-    $ch = curl_init('https://api.github.com/repos/' . $repo . $path);
-    $headers = [
-        'Authorization: Bearer ' . cfg('GITHUB_TOKEN'),
-        'Accept: application/vnd.github+json',
-        'X-GitHub-Api-Version: 2022-11-28',
-        'User-Agent: adak-admin',
-    ];
-    if ($payload !== null) {
-        $headers[] = 'Content-Type: application/json';
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    }
-    curl_setopt_array($ch, [
-        CURLOPT_CUSTOMREQUEST  => $method,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => $headers,
-        CURLOPT_TIMEOUT        => 30,
-    ]);
-    $res  = curl_exec($ch);
-    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err  = curl_error($ch);
-    curl_close($ch);
-    if ($res === false) throw new RuntimeException('ارتباط با گیت‌هاب برقرار نشد: ' . $err, 599);
-    $data = json_decode((string) $res, true);
-    if ($code < 200 || $code >= 300) {
-        throw new RuntimeException('github ' . $code . ' ' . (is_array($data) ? ($data['message'] ?? '') : ''), $code);
-    }
-    return is_array($data) ? $data : [];
-}
-
-function readListings(): array {
-    $branch = cfg('GITHUB_BRANCH', 'main');
-    $f = gh('/contents/' . DATA . '?ref=' . rawurlencode($branch));
-    $list = json_decode((string) base64_decode(str_replace("\n", '', (string) $f['content'])), true);
-    if (!is_array($list)) throw new RuntimeException('فایل اطلاعات املاک خوانده نشد.', 500);
-    return $list;
-}
-
-/** @param array<int,array{path:string,sha?:string,content?:string}> $files */
-function commitFiles(array $files, string $message): void {
-    $branch = cfg('GITHUB_BRANCH', 'main');
-    $ref  = gh('/git/ref/heads/' . rawurlencode($branch));
-    $head = gh('/git/commits/' . $ref['object']['sha']);
-    $tree = [];
-    foreach ($files as $f) {
-        $entry = ['path' => ltrim($f['path'], '/'), 'mode' => '100644', 'type' => 'blob'];
-        if (!empty($f['sha'])) $entry['sha'] = $f['sha']; else $entry['content'] = $f['content'];
-        $tree[] = $entry;
-    }
-    $newTree = gh('/git/trees', 'POST', ['base_tree' => $head['tree']['sha'], 'tree' => $tree]);
-    $commit  = gh('/git/commits', 'POST', [
-        'message' => $message,
-        'tree'    => $newTree['sha'],
-        'parents' => [$head['sha']],
-        'author'  => ['name' => 'پنل مدیریت آداک', 'email' => 'admin@amlakadak.ir'],
-    ]);
-    gh('/git/refs/heads/' . rawurlencode($branch), 'PATCH', ['sha' => $commit['sha']]);
-}
-
-// ---- validation (same rules as the Netlify version) ------------------------
-function s(mixed $v, int $max): string {
-    $t = preg_replace('/[\x00-\x1f<>]/u', ' ', (string) ($v ?? ''));
-    return mb_substr(trim((string) $t), 0, $max, 'UTF-8');
-}
-function i(mixed $v, int $lo, int $hi): ?int {
-    if (!is_numeric($v)) return null;
-    $n = $v + 0;
-    if (!is_int($n) && (float) $n !== floor((float) $n)) return null;
-    $n = (int) $n;
-    return ($n >= $lo && $n <= $hi) ? $n : null;
-}
-function cleanListing(array $x, array $prev = []): array {
-    if (!preg_match(SLUG_RE, (string) ($x['slug'] ?? ''))) throw new RuntimeException('کد فایل معتبر نیست.', 400);
-    $cand = array_merge([$x['cover'] ?? ''], is_array($x['gallery'] ?? null) ? $x['gallery'] : []);
-    $imgs = [];
-    foreach ($cand as $p) { if (preg_match(IMG_RE, (string) $p)) $imgs[] = (string) $p; }
-    $imgs = array_slice($imgs, 0, 40);
-    if (!$imgs) throw new RuntimeException('حداقل یک عکس لازم است.', 400);
-    $tour = s($x['tour_url'] ?? '', 300);
-    return array_merge($prev, [
-        'slug'            => (string) $x['slug'],
-        'title'           => s($x['title'] ?? '', 40) ?: 'فایل',
-        'summary'         => s($x['summary'] ?? '', 1200),
-        'category'        => in_array($x['category'] ?? '', CATS, true) ? (string) $x['category'] : 'apartment',
-        'area_m2'         => i($x['area_m2'] ?? null, 1, 100000),
-        'bedrooms'        => i($x['bedrooms'] ?? null, 0, 20),
-        'city'            => s($x['city'] ?? '', 60) ?: 'کرج',
-        'public_area'     => s($x['public_area'] ?? '', 80),
-        'cover'           => $imgs[0],
-        'gallery'         => array_values(array_slice($imgs, 1)),
-        'is_published'    => ($x['is_published'] ?? null) === true,
-        'seo_title'       => s($x['seo_title'] ?? '', 110),
-        'seo_description' => s($x['seo_description'] ?? '', 220),
-        'tour_url'        => preg_match('#^(/[a-z0-9/_.-]*|https://[^\s"\'<>]+)$#i', $tour) ? $tour : null,
-    ]);
-}
-
 // ---- router ----------------------------------------------------------------
 $route  = preg_replace('#^/api/admin/?#', '', parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-if (cfg('ADMIN_USER') === '' || cfg('ADMIN_PASSWORD') === '' || cfg('GITHUB_TOKEN') === '') {
+if (cfg('ADMIN_USER') === '' || cfg('ADMIN_PASSWORD') === '' || (cfg('ADMIN_SESSION_SECRET') ?: cfg('GITHUB_TOKEN')) === '') {
     out(503, ['error' => 'پنل هنوز راه‌اندازی نشده (فایل config.php کامل نیست).']);
 }
 
@@ -234,56 +135,29 @@ try {
     if (!validToken()) out(401, ['error' => 'لطفاً دوباره وارد شوید.']);
     if ($method !== 'GET') out(409, ['error' => 'ویرایش و انتشار از پنل قدیمی غیرفعال است؛ از بایگانی خصوصی و تأیید مدیر استفاده کنید.']);
 
-    if ($route === 'listings' && $method === 'GET') {
-        out(200, ['listings' => readListings()]);
-    }
-
-    if ($route === 'upload' && $method === 'POST') {
-        $b = body();
-        if (!preg_match(UPLOAD_RE, (string) ($b['path'] ?? ''))) out(400, ['error' => 'نام عکس معتبر نیست.']);
-        $buf = base64_decode((string) ($b['data'] ?? ''), true);
-        if ($buf === false || strlen($buf) < 100 || strlen($buf) > 4500000
-            || ord($buf[0]) !== 0xff || ord($buf[1]) !== 0xd8) {
-            out(400, ['error' => 'عکس معتبر نیست یا حجمش زیاد است.']);
-        }
-        $blob = gh('/git/blobs', 'POST', ['content' => base64_encode($buf), 'encoding' => 'base64']);
-        out(200, ['path' => $b['path'], 'sha' => $blob['sha']]);
-    }
-
-    if ($route === 'save' && $method === 'POST') {
-        $b    = body();
-        $list = readListings();
-        $in   = is_array($b['listing'] ?? null) ? $b['listing'] : [];
-        $idx  = -1;
-        foreach ($list as $k => $p) { if (($p['slug'] ?? null) === ($in['slug'] ?? null)) { $idx = $k; break; } }
-        $rec  = cleanListing($in, $idx >= 0 ? $list[$idx] : []);
-        $files = [];
-        foreach ((is_array($b['uploads'] ?? null) ? $b['uploads'] : []) as $u) {
-            if (preg_match(UPLOAD_RE, (string) ($u['path'] ?? '')) && preg_match('/^[0-9a-f]{40}$/', (string) ($u['sha'] ?? ''))) {
-                $files[] = ['path' => (string) $u['path'], 'sha' => (string) $u['sha']];
-            }
-        }
-        if ($idx >= 0) $list[$idx] = $rec; else $list[] = $rec;
-        $files[] = ['path' => DATA, 'content' => json1(array_values($list)) . "\n"];
-        commitFiles($files, 'پنل مدیریت: ' . ($idx >= 0 ? 'ویرایش' : 'افزودن') . ' ' . $rec['title'] . ' (' . $rec['slug'] . ')');
-        out(200, ['listings' => array_values($list)]);
-    }
-
-    if ($route === 'delete' && $method === 'POST') {
-        $b    = body();
-        $list = readListings();
-        $next = array_values(array_filter($list, static fn($p) => ($p['slug'] ?? null) !== ($b['slug'] ?? null)));
-        if (count($next) === count($list)) out(404, ['error' => 'فایل پیدا نشد.']);
-        commitFiles([['path' => DATA, 'content' => json1($next) . "\n"]], 'پنل مدیریت: حذف ' . (string) ($b['slug'] ?? ''));
-        out(200, ['listings' => $next]);
+    if ($route === 'intake' && $method === 'GET') {
+        $url=cfg('SUPABASE_URL');$secret=cfg('SUPABASE_SERVICE_ROLE_KEY');
+        if(!preg_match('#^https://[a-z0-9-]+\.supabase\.co$#D',$url)||!$secret)out(503,['error'=>'پایگاه بایگانی خصوصی هنوز تنظیم نشده است.']);
+        $code=is_string($_GET['code']??null)?$_GET['code']:'';
+        if($code&&!preg_match('/^ADK-[a-f0-9]{32}$/D',$code))out(400,['error'=>'کد نامعتبر']);
+        $offset=min(100000,max(0,(int)($_GET['offset']??0)));
+        $query=$code?'?select=code,payload,created_at&code=eq.'.rawurlencode($code):'?select=code,payload,created_at&order=created_at.desc&limit=5&offset='.$offset;
+        $ch=curl_init($url.'/rest/v1/adak_intake'.$query);
+        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>12,CURLOPT_HTTPHEADER=>['apikey: '.$secret,'Authorization: Bearer '.$secret]]);
+        $result=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+        if($status!==200)out(503,['error'=>'ارتباط با بایگانی برقرار نشد.']);
+        $rows=json_decode((string)$result,true);
+        if(!is_array($rows))out(503,['error'=>'پاسخ بایگانی معتبر نیست.']);
+        if(!$code)foreach($rows as &$row){$row['photo_count']=count((array)($row['payload']['photos_private']??[]));unset($row['payload']['photos_private']);}unset($row);
+        out(200,['records'=>$rows]);
     }
 
     out(404, ['error' => 'مسیر نامعتبر']);
 } catch (Throwable $e) {
-    error_log('[adak-admin] ' . $e->getMessage());
+    error_log('[adak-admin] private archive error');
     $code = (int) $e->getCode();
     if ($code === 401 || $code === 403) out(502, ['error' => 'دسترسی به گیت‌هاب رد شد؛ کلید GITHUB_TOKEN را بررسی کنید.']);
     if ($code === 409 || $code === 422) out(409, ['error' => 'هم‌زمان تغییر دیگری ثبت شد؛ صفحه را تازه کنید و دوباره ذخیره کنید.']);
     $msg = $e->getMessage();
-    out(500, ['error' => preg_match('/[\x{0600}-\x{06FF}]/u', $msg) ? $msg : 'خطای سرور؛ چند لحظه بعد دوباره امتحان کنید.']);
+    out(500, ['error'=>'خطای سرور؛ چند لحظه بعد دوباره امتحان کنید.']);
 }

@@ -1,8 +1,8 @@
-// Admin API for amlakadak.ir — login + listing edits committed to GitHub (Netlify rebuilds the site).
+// Private read-only intake admin API. No GitHub writes or publication.
 // Required environment variables (set in Netlify → Site configuration → Environment variables):
 //   ADMIN_USER       admin username
 //   ADMIN_PASSWORD   admin password
-//   GITHUB_TOKEN     fine-grained token, "Contents: Read and write" on this repository only
+//   ADMIN_SESSION_SECRET — high-entropy server-only session signing secret; existing GITHUB_TOKEN fallback during migration
 // Optional: GITHUB_REPO (default nikkhahnik/AMLAK-ADAK), GITHUB_BRANCH (default main)
 import crypto from 'node:crypto';
 
@@ -27,7 +27,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
-const secret = () => sha('adak-admin|' + env('ADMIN_PASSWORD') + '|' + env('GITHUB_TOKEN') + '|' + env('ADMIN_USER'));
+const secret = () => sha('adak-admin|' + env('ADMIN_PASSWORD') + '|' + (env('ADMIN_SESSION_SECRET')||env('GITHUB_TOKEN')) + '|' + env('ADMIN_USER'));
 
 function sign(exp) { return crypto.createHmac('sha256', secret()).update(String(exp)).digest('base64url'); }
 function makeToken() { const exp = Date.now() + SESSION_H * 3600e3; return exp + '.' + sign(exp); }
@@ -38,58 +38,9 @@ function validToken(req) {
   try { return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(sign(exp))); } catch { return false; }
 }
 
-async function gh(path, opts = {}) {
-  const res = await fetch('https://api.github.com/repos/' + REPO() + path, {
-    ...opts,
-    headers: {
-      Authorization: 'Bearer ' + env('GITHUB_TOKEN'), Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'adak-admin', ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
-    },
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw Object.assign(Error('github ' + res.status + ' ' + (data?.message || '')), { status: res.status });
-  return data;
-}
-async function readListings() {
-  const f = await gh(`/contents/${DATA}?ref=${BRANCH()}`);
-  return JSON.parse(Buffer.from(f.content, 'base64').toString('utf8'));
-}
-async function commit(files, message) { // files: [{path, sha}] or [{path, content}]
-  const ref = await gh(`/git/ref/heads/${BRANCH()}`);
-  const head = await gh(`/git/commits/${ref.object.sha}`);
-  const tree = await gh('/git/trees', { method: 'POST', body: JSON.stringify({
-    base_tree: head.tree.sha,
-    tree: files.map((f) => ({ path: f.path.replace(/^\//, ''), mode: '100644', type: 'blob', ...(f.sha ? { sha: f.sha } : { content: f.content }) })),
-  }) });
-  const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({
-    message, tree: tree.sha, parents: [head.sha], author: { name: 'پنل مدیریت آداک', email: 'admin@amlakadak.ir' },
-  }) });
-  await gh(`/git/refs/heads/${BRANCH()}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
-}
-
-const str = (v, max) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max);
-const int = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
-function cleanListing(x, prev = {}) {
-  if (!x || !SLUG_RE.test(String(x.slug))) throw Error('کد فایل معتبر نیست.');
-  const imgs = [x.cover, ...(Array.isArray(x.gallery) ? x.gallery : [])].map(String)
-    .filter((p) => /^\/assets\/[a-z0-9/_.-]+\.(jpe?g|png|webp)$/i.test(p)).slice(0, 40);
-  if (!imgs.length) throw Error('حداقل یک عکس لازم است.');
-  const tour = str(x.tour_url, 300);
-  return {
-    ...prev,
-    slug: x.slug, title: str(x.title, 40) || 'فایل', summary: str(x.summary, 1200),
-    category: CATS.has(x.category) ? x.category : 'apartment',
-    area_m2: int(x.area_m2, 1, 100000), bedrooms: int(x.bedrooms, 0, 20),
-    city: str(x.city, 60) || 'کرج', public_area: str(x.public_area, 80),
-    cover: imgs[0], gallery: imgs.slice(1), is_published: x.is_published === true,
-    seo_title: str(x.seo_title, 110), seo_description: str(x.seo_description, 220),
-    tour_url: /^(\/[a-z0-9/_.-]*|https:\/\/[^\s"'<>]+)$/i.test(tour) ? tour : null,
-  };
-}
-
 export default async (req) => {
   const route = new URL(req.url).pathname.replace(/^\/api\/admin\/?/, '');
-  if (!env('ADMIN_USER') || !env('ADMIN_PASSWORD') || !env('GITHUB_TOKEN')) {
+  if (!env('ADMIN_USER') || !env('ADMIN_PASSWORD') || !(env('ADMIN_SESSION_SECRET')||env('GITHUB_TOKEN'))) {
     return json(503, { error: 'پنل هنوز راه‌اندازی نشده (تنظیمات Netlify کامل نیست).' });
   }
   try {
@@ -113,40 +64,22 @@ export default async (req) => {
     if (!validToken(req)) return json(401, { error: 'لطفاً دوباره وارد شوید.' });
     if(req.method!=='GET')return json(409,{error:'انتشار مستقیم غیرفعال است؛ از بایگانی خصوصی استفاده کنید.'});
 
-    if (route === 'listings' && req.method === 'GET') return json(200, { listings: await readListings() });
-
-    if (route === 'upload' && req.method === 'POST') { // one photo per request → git blob (committed later by /save)
-      const b = await req.json();
-      if (!UPLOAD_RE.test(String(b.path))) return json(400, { error: 'نام عکس معتبر نیست.' });
-      const buf = Buffer.from(String(b.data || ''), 'base64');
-      if (buf.length < 100 || buf.length > 4.5e6 || buf[0] !== 0xff || buf[1] !== 0xd8) return json(400, { error: 'عکس معتبر نیست یا حجمش زیاد است.' });
-      const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: buf.toString('base64'), encoding: 'base64' }) });
-      return json(200, { path: b.path, sha: blob.sha });
-    }
-
-    if (route === 'save' && req.method === 'POST') {
-      const b = await req.json();
-      const list = await readListings();
-      const i = list.findIndex((p) => p.slug === b.listing?.slug);
-      const rec = cleanListing(b.listing, i >= 0 ? list[i] : {});
-      const ups = (Array.isArray(b.uploads) ? b.uploads : []).filter((u) => UPLOAD_RE.test(String(u.path)) && /^[0-9a-f]{40}$/.test(String(u.sha)));
-      if (i >= 0) list[i] = rec; else list.push(rec);
-      await commit([...ups.map((u) => ({ path: u.path, sha: u.sha })), { path: DATA, content: JSON.stringify(list, null, 1) + '\n' }],
-        `پنل مدیریت: ${i >= 0 ? 'ویرایش' : 'افزودن'} ${rec.title} (${rec.slug})`);
-      return json(200, { listings: list });
-    }
-
-    if (route === 'delete' && req.method === 'POST') {
-      const b = await req.json();
-      const list = await readListings();
-      const next = list.filter((p) => p.slug !== b.slug);
-      if (next.length === list.length) return json(404, { error: 'فایل پیدا نشد.' });
-      await commit([{ path: DATA, content: JSON.stringify(next, null, 1) + '\n' }], `پنل مدیریت: حذف ${b.slug}`);
-      return json(200, { listings: next });
+    if(route==='intake'&&req.method==='GET'){
+      const url=env('SUPABASE_URL'),secret=env('SUPABASE_SERVICE_ROLE_KEY');
+      if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!secret)return json(503,{error:'پایگاه بایگانی خصوصی هنوز تنظیم نشده است.'});
+      const query=new URL(req.url).searchParams;
+      const offset=Math.min(100000,Math.max(0,Number(query.get('offset'))||0));
+      const code=query.get('code');
+      if(code&&!/^ADK-[a-f0-9]{32}$/.test(code))return json(400,{error:'کد نامعتبر'});
+      const path=code?'?select=code,payload,created_at&code=eq.'+encodeURIComponent(code):'?select=code,payload,created_at&order=created_at.desc&limit=5&offset='+Math.floor(offset);
+      const response=await fetch(url+'/rest/v1/adak_intake'+path,{headers:{apikey:secret,Authorization:'Bearer '+secret},signal:AbortSignal.timeout(12000)});
+      if(!response.ok)return json(503,{error:'ارتباط با بایگانی برقرار نشد.'});
+      const records=await response.json();
+      return json(200,{records:records.map(row=>{if(code)return row;const {photos_private,...payload}=row.payload||{};return {...row,payload,photo_count:Array.isArray(photos_private)?photos_private.length:0};})});
     }
     return json(404, { error: 'مسیر نامعتبر' });
   } catch (e) {
-    console.error(e);
+    console.error('private admin error');
     if (e.status === 401 || e.status === 403) return json(502, { error: 'دسترسی به گیت‌هاب رد شد؛ کلید GITHUB_TOKEN را بررسی کنید.' });
     if (e.status === 409 || e.status === 422) return json(409, { error: 'هم‌زمان تغییر دیگری ثبت شد؛ صفحه را تازه کنید و دوباره ذخیره کنید.' });
     return json(500, { error: e.message && /[؀-ۿ]/.test(e.message) ? e.message : 'خطای سرور؛ چند لحظه بعد دوباره امتحان کنید.' });

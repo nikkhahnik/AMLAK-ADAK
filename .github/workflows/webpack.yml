@@ -33,9 +33,12 @@ jobs:
           git diff --exit-code
       - name: PHP syntax (WordPress theme and host intake)
         run: |
-          find wordpress/adak-theme api/submit -name '*.php' -print0 | xargs -0 -n1 php -l
+          find wordpress/adak-theme api/submit api/admin -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Intake regression tests
-        run: node --test tests/intake.test.mjs
+        run: |
+          node --check admin/admin.js
+          node --check netlify/functions/admin.mjs
+          node --test tests/intake.test.mjs tests/admin.test.mjs
       - name: Package reviewed theme for download (not deployment)
         run: cd wordpress && zip -qr adak-theme.zip adak-theme
       - uses: actions/upload-artifact@v4
