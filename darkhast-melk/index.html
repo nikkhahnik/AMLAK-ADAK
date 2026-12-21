@@ -411,9 +411,9 @@ function toggleRent(){const r=state.deal==='رهن و اجاره';$('#b-buy').st
 
 let saveT;function saveDraft(){clearTimeout(saveT);saveT=0;(()=>{
   const txt={};['f-city','f-family','f-phone','f-amin','f-amax','f-bmin','f-bmax','f-dmax','f-rmax','f-desc'].forEach(id=>txt[id]=$('#'+id).value);
-  try{localStorage.setItem('adak_req_v1',JSON.stringify({state:state ,txt,step,code,savedAt:Date.now()}));}catch(e){}
+  try{localStorage.setItem('adak_req_v1',JSON.stringify({state:state,txt,step,code,savedAt:Date.now(),flex:$('#f-flex').checked}));}catch(e){}
   const s=$('#saved');s.classList.add('show');setTimeout(()=>s.classList.remove('show'),1200);})();}
-function loadDraft(){try{const d=JSON.parse(localStorage.getItem('adak_req_v1'));if(!d)return;if(!d.savedAt||Date.now()-d.savedAt>86400000){localStorage.removeItem('adak_req_v1');return;}if(/^ADK-[a-f0-9]{32}$/.test(d.code))code=d.code;Object.assign(state,d.state);
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem('adak_req_v1'));if(!d)return;if(!d.savedAt||Date.now()-d.savedAt>86400000){localStorage.removeItem('adak_req_v1');return;}if(/^ADK-[a-f0-9]{32}$/.test(d.code))code=d.code;Object.assign(state,d.state);$('#f-flex').checked=!!d.flex;
   Object.entries(d.txt).forEach(([k,v])=>{if($('#'+k))$('#'+k).value=v||'';});$('#f-beds').value=fa(state.beds);
   ['deal','category','gender'].forEach(key=>{const g=document.querySelector('[data-single="'+key+'"]');if(g)g.querySelectorAll('[data-v]').forEach(o=>{if(o.dataset.v===state[key])o.classList.add('sel')});});
   ['areas','facing','amenities'].forEach(key=>{document.querySelectorAll('[data-multi="'+key+'"] [data-v]').forEach(o=>{if((state[key]||[]).includes(o.dataset.v))o.classList.add('sel')})});

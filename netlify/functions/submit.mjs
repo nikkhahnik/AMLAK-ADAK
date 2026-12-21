@@ -25,7 +25,7 @@ const digits=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d
 const hits=[];
 export default async function submit(req){
  if(req.method!=='POST')return json(405,{ok:false});
- let body;try{const raw=await req.text();if(raw.length>32768)return json(413,{ok:false});body=JSON.parse(raw);}catch{return json(400,{ok:false});}
+ let body;try{const raw=await req.text();if(raw.length>1600000)return json(413,{ok:false});body=JSON.parse(raw);}catch{return json(400,{ok:false});}
  if(!body||typeof body!=='object'||body.company||body.agree!==true||!/^ADK-[a-f0-9]{32}$/.test(body.code)||!['sabt','darkhast'].includes(body.kind))return json(400,{ok:false});
  const phone=digits(body.phone??'').replace(/[\s()-]/g,'');
  if(!/^09[0-9]{9}$/.test(phone))return json(400,{ok:false});
@@ -37,6 +37,16 @@ export default async function submit(req){
  }
  data.phone=phone;
  if(!data[body.kind==='sabt'?'name':'family']||!data.deal||!data.category||body.kind==='sabt'&&!data.areaM2)return json(400,{ok:false});
+ if(body.kind==='sabt'){
+   const photos=body.photos??[];
+   if(!Array.isArray(photos)||photos.length>4)return json(400,{ok:false});
+   for(const p of photos){
+    if(typeof p!=='string'||p.length>350000||p.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(p))return json(400,{ok:false});
+    const bytes=Buffer.from(p,'base64');
+    if(bytes.length<16||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')return json(400,{ok:false});
+   }
+   if(photos.length)data.photos_private=photos;
+ }
  const now=Date.now();while(hits.length&&now-hits[0]>60000)hits.shift();if(hits.length>=60)return json(429,{ok:false});hits.push(now);
  const url=env('SUPABASE_URL'),secret=env('SUPABASE_SERVICE_ROLE_KEY');
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!secret)return json(503,{ok:false,error:'storage_unavailable'});

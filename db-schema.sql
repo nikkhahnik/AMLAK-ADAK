@@ -172,7 +172,7 @@ alter table public.adak_staff add column if not exists can_publish boolean not n
 create or replace function public.adak_publish_guard() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
-  if (new.is_published and (tg_op='INSERT' or not old.is_published))
+  if new.is_published
      and not exists(select 1 from public.adak_staff s where s.user_id=auth.uid() and s.can_publish)
   then raise exception 'Administrator publication approval required'; end if;
   return new;
@@ -181,3 +181,14 @@ drop trigger if exists adak_publish_approval on public.adak_listings;
 create trigger adak_publish_approval before insert or update on public.adak_listings
 for each row execute function public.adak_publish_guard();
 -- Grant can_publish only to the explicitly authorized manager via SQL admin after review.
+
+create or replace function public.adak_photo_publish_guard() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if new.is_public and not exists(select 1 from public.adak_staff s where s.user_id=auth.uid() and s.can_publish)
+  then raise exception 'Administrator photo approval required'; end if;
+  return new;
+end; $$;
+drop trigger if exists adak_photo_approval on public.adak_listing_photos;
+create trigger adak_photo_approval before insert or update on public.adak_listing_photos
+for each row execute function public.adak_photo_publish_guard();

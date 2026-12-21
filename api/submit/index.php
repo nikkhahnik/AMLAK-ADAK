@@ -6,8 +6,8 @@ function response(int $status,array $body): void {
     echo json_encode($body,JSON_UNESCAPED_UNICODE);exit;
 }
 if (($_SERVER['REQUEST_METHOD']??'')!=='POST') response(405,['ok'=>false]);
-$raw=file_get_contents('php://input',false,null,0,32769);
-if ($raw===false||strlen($raw)>32768) response(413,['ok'=>false]);
+$raw=file_get_contents('php://input',false,null,0,1600001);
+if ($raw===false||strlen($raw)>1600000) response(413,['ok'=>false]);
 $b=json_decode($raw,true);
 if (!is_array($b)||!empty($b['company'])||($b['agree']??false)!==true) response(400,['ok'=>false]);
 $code=$b['code']??'';$kind=$b['kind']??'';
@@ -25,6 +25,16 @@ foreach($fields as $key=>$max){
 }
 $data['phone']=$phone;
 if(empty($data[$kind==='sabt'?'name':'family'])||empty($data['deal'])||empty($data['category'])||($kind==='sabt'&&empty($data['areaM2'])))response(400,['ok'=>false]);
+if($kind==='sabt'){
+ $photos=$b['photos']??[];
+ if(!is_array($photos)||count($photos)>4)response(400,['ok'=>false]);
+ foreach($photos as $p){
+  if(!is_string($p)||strlen($p)>350000)response(400,['ok'=>false]);
+  $bytes=base64_decode($p,true);$size=$bytes===false?false:@getimagesizefromstring($bytes);
+  if(!$size||($size['mime']??'')!=='image/webp'||$size[0]>1280||$size[1]>1280)response(400,['ok'=>false]);
+ }
+ if($photos)$data['photos_private']=array_values($photos);
+}
 $url=getenv('SUPABASE_URL')?:'';$secret=getenv('SUPABASE_SERVICE_ROLE_KEY')?:'';
 if(!preg_match('#^https://[a-z0-9-]+\.supabase\.co$#D',$url)||!$secret||!function_exists('curl_init'))response(503,['ok'=>false]);
 $client=curl_init($url.'/rest/v1/rpc/adak_save_intake');

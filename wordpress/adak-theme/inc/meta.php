@@ -29,7 +29,7 @@ function adak_meta_number_fields() {
 
 function adak_property_boxes() {
     add_meta_box('adak-property', 'مشخصات فایل', 'adak_property_box', 'property', 'normal', 'high');
-    add_meta_box('adak-gallery', 'عکس‌ها', 'adak_gallery_box', 'property', 'normal', 'high');
+    if(current_user_can('manage_options')) add_meta_box('adak-gallery', 'عکس‌های تأییدشده برای انتشار', 'adak_gallery_box', 'property', 'normal', 'high');
     add_meta_box('adak-internal', 'یادداشت داخلی', 'adak_internal_box', 'property', 'normal', 'default');
 }
 
@@ -71,7 +71,7 @@ function adak_gallery_box($post) {
     if (!is_array($photos)) {
         $photos = [];
     }
-    echo '<div id="adak-photos">';
+    echo '<p>فقط عکس‌هایی که مدیر برای دسترسی عمومی تأیید کرده اضافه کنید؛ رسانه وردپرس URL قابل دسترسی دارد.</p><div id="adak-photos">';
     foreach ($photos as $photo) {
         $id = (int) ($photo['id'] ?? 0);
         $url = $id ? wp_get_attachment_image_url($id, 'thumbnail') : '';
@@ -153,6 +153,7 @@ function adak_save_property($post_id) {
     foreach (['owner_name','owner_phone','exact_address','negotiated_price','archive_code'] as $key) {
         update_post_meta($post_id,'_adak_private_'.$key,sanitize_text_field(wp_unslash($_POST['adak_private_'.$key] ?? '')));
     }
+    if(current_user_can('manage_options')) {
     $ids = isset($_POST['adak_photo_id']) ? (array) wp_unslash($_POST['adak_photo_id']) : [];
     $captions = isset($_POST['adak_photo_caption']) ? (array) wp_unslash($_POST['adak_photo_caption']) : [];
     $photos = [];
@@ -168,6 +169,7 @@ function adak_save_property($post_id) {
         set_post_thumbnail($post_id, $photos[0]['id']);
     }
 
+    }
     if ($code && get_post_field('post_name', $post_id) !== $code) {
         remove_action('save_post_property', 'adak_save_property');
         wp_update_post(['ID' => $post_id, 'post_name' => $code]);

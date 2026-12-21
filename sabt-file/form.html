@@ -331,7 +331,7 @@ window.addEventListener('message',function(e){if(e.data&&e.data.adakTheme)apply(
           </label>
           <div class="field"><label>عکس‌های ملک <span class="hint">(عکس واقعی و بدون شخص)</span></label>
             <div class="drop" id="drop">
-              <p role="note">عکس‌ها فقط پیش‌نمایش محلی هستند و ارسال نمی‌شوند؛ برای تحویل عکس با دفتر هماهنگ کنید.</p><input type="file" id="file" accept="image/*" multiple hidden>
+              <p role="note">حداکثر ۴ عکس به صورت خصوصی ارسال می‌شود. در صورت بستن صفحه، عکس‌ها را دوباره انتخاب کنید.</p><input type="file" id="file" accept="image/*" multiple hidden>
               <svg viewBox="0 0 24 24"><path d="M12 3l5 5h-3v6h-4V8H7zM5 19h14v2H5z"/></svg>
               <b>عکس‌ها را اینجا بکشید یا کلیک کنید</b><span>JPG یا PNG — تا ۱۰ عکس، اولین عکس کاور می‌شود</span>
             </div>
@@ -444,7 +444,7 @@ drop.addEventListener('click',()=>file.click());
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 file.addEventListener('change',e=>addFiles(e.target.files));
-function addFiles(list){[...list].slice(0,10-state.photos.length).forEach(f=>{if(f.type.startsWith('image/'))state.photos.push(URL.createObjectURL(f));});renderThumbs();sync();}
+function addFiles(list){[...list].slice(0,4-state.photos.length).forEach(f=>{if(f.type.startsWith('image/'))state.photos.push(URL.createObjectURL(f));});renderThumbs();sync();}
 function renderThumbs(){thumbs.innerHTML=state.photos.map((u,i)=>`<div class="thumb"><img src="${u}">${i===0?'<div class="cv">کاور</div>':''}<button class="rm" data-i="${i}">×</button></div>`).join('');
   thumbs.querySelectorAll('.rm').forEach(b=>b.addEventListener('click',()=>{state.photos.splice(+b.dataset.i,1);renderThumbs();sync();}));}
 
@@ -512,6 +512,19 @@ async function postSubmit(){
     deposit:g('f-deposit'),rent:g('f-rent'),convert:$('#f-convert')&&$('#f-convert').checked?'بله':'',
     desc:g('f-desc')};
     p.agree=$('#f-agree').checked;
+  p.photos=[];
+  for(const url of state.photos){
+    try{
+      const im=new Image();im.src=url;await im.decode();
+      const scale=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight));
+      const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(im.naturalWidth*scale));canvas.height=Math.max(1,Math.round(im.naturalHeight*scale));
+      canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
+      let encoded='';
+      for(const q of [.78,.62,.45,.28]){encoded=canvas.toDataURL('image/webp',q);if(encoded.length<=350000)break;}
+      if(!encoded.startsWith('data:image/webp;base64,')||encoded.length>350000)throw Error('image too large');
+      p.photos.push(encoded.slice('data:image/webp;base64,'.length));
+    }catch(e){throw Error('یکی از عکس‌ها قابل پردازش نیست. آن را حذف یا دوباره انتخاب کنید؛ اطلاعات متنی محفوظ است.');}
+  }
   const cfg=window.ADAK_FORM||{};
   if(cfg.nonce)p.nonce=cfg.nonce;
   try {
@@ -522,7 +535,7 @@ async function postSubmit(){
   } catch(e) { throw Error('ثبت قطعی نشد. پیش‌نویس شما محفوظ است؛ لطفاً دوباره تلاش کنید.'); }
 }
 let submitting=false;
-async function submit(){if(submitting)return;if(state.photos.length){alert('ارسال عکس در این نسخه فعال نیست. عکس‌های پیش‌نمایش را حذف کنید و با دفتر هماهنگ کنید.');return;}submitting=true;$('#next').disabled=true;$('#back').disabled=true;saveDraft();try{await postSubmit();}catch(e){alert(e.message);return;}finally{submitting=false;$('#next').disabled=false;$('#back').disabled=false;}clearTimeout(saveT);$('#trackcode').textContent=code;$('#prog').style.display='none';$('#nav').style.display='none';
+async function submit(){if(submitting)return;submitting=true;$('#next').disabled=true;$('#back').disabled=true;saveDraft();try{await postSubmit();}catch(e){alert(e.message);return;}finally{submitting=false;$('#next').disabled=false;$('#back').disabled=false;}clearTimeout(saveT);$('#trackcode').textContent=code;$('#prog').style.display='none';$('#nav').style.display='none';
   document.querySelector('.aside').style.display='none';document.querySelector('.layout').style.gridTemplateColumns='1fr';
   $$('.step').forEach(s=>s.classList.remove('show'));document.querySelector('.step[data-step="done"]').classList.add('show');
   try{localStorage.removeItem('adak_sabt_v2');}catch(e){}window.scrollTo({top:0,behavior:'smooth'});}

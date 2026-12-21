@@ -622,6 +622,11 @@ def publish():
     self_check()
     props = load()
     live = {prop["code"] for prop in props}
+    image_root = os.path.join(ROOT, "assets", "properties")
+    if os.path.isdir(image_root):
+        for name in os.listdir(image_root):
+            if os.path.isdir(os.path.join(image_root, name)) and name not in live:
+                raise ValueError(f"unapproved image directory: {name}")
     files_root = os.path.join(ROOT, "files")
     for name in os.listdir(files_root):
         path = os.path.join(files_root, name)

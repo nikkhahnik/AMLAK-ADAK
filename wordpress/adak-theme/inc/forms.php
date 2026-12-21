@@ -53,8 +53,8 @@ add_action('admin_init', function () {
 function adak_handle_submit() {
     global $wpdb;
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') wp_send_json(['ok'=>false], 405);
-    $raw = file_get_contents('php://input', false, null, 0, 32769);
-    if ($raw === false || strlen($raw) > 32768) wp_send_json(['ok'=>false], 413);
+    $raw = file_get_contents('php://input', false, null, 0, 1600001);
+    if ($raw === false || strlen($raw) > 1600000) wp_send_json(['ok'=>false], 413);
     $body = json_decode($raw, true);
     if (!is_array($body) || !empty($body['company']) || ($body['agree'] ?? false) !== true) wp_send_json(['ok'=>false], 400);
     $nonce = is_string($body['nonce'] ?? null) ? $body['nonce'] : '';
@@ -80,6 +80,17 @@ function adak_handle_submit() {
     $data['code'] = $code;
     if (empty($data[$kind==='sabt'?'name':'family']) || empty($data['deal']) || empty($data['category'])) wp_send_json(['ok'=>false],400);
     if ($kind==='sabt' && empty($data['areaM2'])) wp_send_json(['ok'=>false],400);
+    if ($kind==='sabt') {
+        $photos=$body['photos']??[];
+        if(!is_array($photos)||count($photos)>4)wp_send_json(['ok'=>false],400);
+        foreach($photos as $photo){
+            if(!is_string($photo)||strlen($photo)>350000)wp_send_json(['ok'=>false],400);
+            $bytes=base64_decode($photo,true);
+            $size=$bytes===false?false:@getimagesizefromstring($bytes);
+            if(!$size||($size['mime']??'')!=='image/webp'||$size[0]>1280||$size[1]>1280)wp_send_json(['ok'=>false],400);
+        }
+        if($photos)$data['photos_private']=array_values($photos);
+    }
     ksort($data);
     $payload = wp_json_encode($data, JSON_UNESCAPED_UNICODE);
     if (!$payload) wp_send_json(['ok'=>false],400);
@@ -113,12 +124,18 @@ function adak_intake_admin() {
     global $wpdb;
     $table = adak_intake_table();
     $page = max(1,absint($_GET['paged'] ?? 1));
-    $rows = $wpdb->get_results($wpdb->prepare("SELECT code,payload,created_at FROM {$table} ORDER BY created_at DESC LIMIT 50 OFFSET %d",($page-1)*50),ARRAY_A);
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT code,payload,created_at FROM {$table} ORDER BY created_at DESC LIMIT 10 OFFSET %d",($page-1)*10),ARRAY_A);
     echo '<div class="wrap" dir="rtl"><h1>بایگانی خصوصی درخواست‌ها</h1><p>هیچ داده‌ای از این بایگانی مستقیماً منتشر نمی‌شود.</p>';
     $labels = ['kind'=>'نوع فرم','name'=>'نام مالک','family'=>'نام متقاضی','phone'=>'تلفن','phone2'=>'تلفن دوم','city'=>'شهر','area'=>'محله','street'=>'خیابان','alley'=>'کوچه','no'=>'پلاک','areaM2'=>'متراژ','year'=>'سال ساخت','floor'=>'طبقه','floors'=>'تعداد طبقات','perfloor'=>'واحد در طبقه','beds'=>'خواب','facing'=>'جهت','deed'=>'سند','amenities'=>'امکانات','price'=>'قیمت اظهارشده','deposit'=>'ودیعه','rent'=>'اجاره','desc'=>'توضیحات داخلی'];
     foreach ((array)$rows as $row) {
         echo '<details style="margin:12px 0;background:#fff;padding:12px"><summary>'.esc_html($row['code'].' — '.$row['created_at']).'</summary><table class="widefat striped"><tbody>';
-        foreach ((array)json_decode($row['payload'],true) as $key=>$value) echo '<tr><th>'.esc_html($labels[$key]??$key).'</th><td>'.esc_html($value).'</td></tr>';
+        foreach ((array)json_decode($row['payload'],true) as $key=>$value) {
+            if($key==='photos_private'){
+                echo '<tr><th>تصاویر خصوصی</th><td>';
+                foreach((array)$value as $photo) echo '<img loading="lazy" alt="عکس خصوصی" style="max-width:180px;max-height:180px;margin:6px" src="data:image/webp;base64,'.esc_attr($photo).'">';
+                echo '</td></tr>';
+            }else echo '<tr><th>'.esc_html($labels[$key]??$key).'</th><td>'.esc_html($value).'</td></tr>';
+        }
         echo '</tbody></table>';
         if ((json_decode($row['payload'],true)['kind']??'')==='sabt') {
             $url=wp_nonce_url(admin_url('admin-post.php?action=adak_archive_draft&code='.rawurlencode($row['code'])),'adak_archive_'.$row['code']);
@@ -189,6 +206,7 @@ add_action('admin_post_adak_archive_draft',function(){
     if(is_wp_error($id)||!$id)wp_die('پیش‌نویس ایجاد نشد');
     $private=['archive_code'=>$code,'owner_name'=>$d['name']??'','owner_phone'=>$d['phone']??'','exact_address'=>implode('، ',array_filter([$d['city']??'',$d['area']??'',$d['street']??'',$d['alley']??'',$d['no']??''])),'negotiated_price'=>''];
     foreach($private as $k=>$v)update_post_meta($id,'_adak_private_'.$k,$v);
+    unset($d['photos_private']); // originals stay only in the private intake table
     update_post_meta($id,'adak_internal_notes',wp_json_encode($d,JSON_UNESCAPED_UNICODE));
     // Only clearly public structural fields; public price, photos, description and title need manual review.
     $deal=['فروش'=>'sell','رهن و اجاره'=>'rahn'][$d['deal']??'']??'';

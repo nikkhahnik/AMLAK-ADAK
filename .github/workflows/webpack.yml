@@ -42,3 +42,22 @@ jobs:
         with:
           name: adak-theme-review
           path: wordpress/adak-theme.zip
+      - name: Install Chromium and Playwright for isolated browser review
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Mobile and desktop review, forms and draft persistence
+        run: python3 tests/browser_preview.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adak-browser-preview
+          path: review-preview/
+
+  wordpress-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test actual WordPress and MariaDB in disposable local containers
+        run: bash tests/wordpress_smoke.sh
