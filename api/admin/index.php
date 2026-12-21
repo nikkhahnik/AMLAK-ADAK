@@ -232,6 +232,7 @@ try {
     }
 
     if (!validToken()) out(401, ['error' => 'لطفاً دوباره وارد شوید.']);
+    if ($method !== 'GET') out(409, ['error' => 'ویرایش و انتشار از پنل قدیمی غیرفعال است؛ از بایگانی خصوصی و تأیید مدیر استفاده کنید.']);
 
     if ($route === 'listings' && $method === 'GET') {
         out(200, ['listings' => readListings()]);

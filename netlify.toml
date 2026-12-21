@@ -1,8 +1,8 @@
 [build]
   publish = "."
   # Rewrites SEO tags, sitemap and retired-route redirects.
-  # Never fails the deploy: on error the committed files are published as they are.
-  command = "python3 scripts/build_seo.py || true"
+  # A build error must block deployment.
+  command = "python3 scripts/build_seo.py"
 
 [build.environment]
   # This is a static HTML site, not a Next.js app. Prevent the Next.js Runtime

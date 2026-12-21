@@ -141,3 +141,43 @@ using (bucket_id='adak-media' and exists (select 1 from public.adak_staff s wher
 -- select id,'مدیریت آداک' from auth.users where email='YOUR_ADMIN_EMAIL_HERE'
 -- on conflict (user_id) do nothing;
 -- Check this inserted 1 row. Never expose the email, password or secret key in frontend assets.
+
+-- Private lead intake. Apply in staging first; no public read/write grants.
+create table if not exists public.adak_intake (
+  code text primary key check(code ~ '^ADK-[a-f0-9]{32}$'),
+  payload jsonb not null,
+  created_at timestamptz not null default now()
+);
+alter table public.adak_intake enable row level security;
+revoke all on public.adak_intake from anon, authenticated;
+grant select on public.adak_intake to authenticated;
+grant select,insert on public.adak_intake to service_role;
+drop policy if exists adak_intake_staff_read on public.adak_intake;
+create policy adak_intake_staff_read on public.adak_intake for select to authenticated
+using (exists(select 1 from public.adak_staff s where s.user_id=(select auth.uid())));
+create or replace function public.adak_save_intake(p_code text,p_payload jsonb)
+returns text language plpgsql security invoker set search_path='' as $$
+begin
+  insert into public.adak_intake(code,payload) values(p_code,p_payload)
+  on conflict(code) do nothing;
+  if found then return 'saved'; end if;
+  if exists(select 1 from public.adak_intake where code=p_code and payload=p_payload) then return 'duplicate'; end if;
+  return 'conflict';
+end; $$;
+revoke all on function public.adak_save_intake(text,jsonb) from public,anon,authenticated;
+grant execute on function public.adak_save_intake(text,jsonb) to service_role;
+
+-- Only explicitly authorized administrators can change visibility.
+alter table public.adak_staff add column if not exists can_publish boolean not null default false;
+create or replace function public.adak_publish_guard() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if (new.is_published and (tg_op='INSERT' or not old.is_published))
+     and not exists(select 1 from public.adak_staff s where s.user_id=auth.uid() and s.can_publish)
+  then raise exception 'Administrator publication approval required'; end if;
+  return new;
+end; $$;
+drop trigger if exists adak_publish_approval on public.adak_listings;
+create trigger adak_publish_approval before insert or update on public.adak_listings
+for each row execute function public.adak_publish_guard();
+-- Grant can_publish only to the explicitly authorized manager via SQL admin after review.

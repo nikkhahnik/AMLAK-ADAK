@@ -111,6 +111,7 @@ export default async (req) => {
       return json(200, { token: makeToken() });
     }
     if (!validToken(req)) return json(401, { error: 'لطفاً دوباره وارد شوید.' });
+    if(req.method!=='GET')return json(409,{error:'انتشار مستقیم غیرفعال است؛ از بایگانی خصوصی استفاده کنید.'});
 
     if (route === 'listings' && req.method === 'GET') return json(200, { listings: await readListings() });
 
