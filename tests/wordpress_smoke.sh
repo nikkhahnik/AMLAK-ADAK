@@ -8,7 +8,7 @@ docker volume create adak-review-wp
 docker run -d --name adak-test-db --network "$network" -e MYSQL_ROOT_PASSWORD=fixture-root -e MYSQL_DATABASE=wordpress -e MYSQL_USER=wordpress -e MYSQL_PASSWORD=fixture-pass mariadb:11
 docker run -d --name adak-test-wp --network "$network" -p 127.0.0.1:8081:80 -v adak-review-wp:/var/www/html -e WORDPRESS_DB_HOST=adak-test-db -e WORDPRESS_DB_USER=wordpress -e WORDPRESS_DB_PASSWORD=fixture-pass -e WORDPRESS_DB_NAME=wordpress wordpress:6.8-php8.2-apache
 for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:8081/wp-admin/install.php >/dev/null; then break; fi; sleep 2; done
-wpcli(){ docker run --rm --network "$network" -v adak-review-wp:/var/www/html -e WORDPRESS_DB_HOST=adak-test-db -e WORDPRESS_DB_USER=wordpress -e WORDPRESS_DB_PASSWORD=fixture-pass -e WORDPRESS_DB_NAME=wordpress wordpress:cli "$@" --allow-root; }
+wpcli(){ docker run --rm --network "$network" -v adak-review-wp:/var/www/html -e WORDPRESS_DB_HOST=adak-test-db -e WORDPRESS_DB_USER=wordpress -e WORDPRESS_DB_PASSWORD=fixture-pass -e WORDPRESS_DB_NAME=wordpress wordpress:cli wp "$@" --allow-root; }
 wpcli core install --url=http://127.0.0.1:8081 --title='ADAK fixture' --admin_user=fixtureadmin --admin_password='fixture-only-password' --admin_email='fixture@example.invalid' --skip-email
 docker cp wordpress/adak-theme adak-test-wp:/var/www/html/wp-content/themes/adak-theme
 wpcli theme activate adak-theme

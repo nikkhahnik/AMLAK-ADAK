@@ -125,9 +125,11 @@ function adak_intake_admin() {
     $table = adak_intake_table();
     $page = max(1,absint($_GET['paged'] ?? 1));
     $rows = $wpdb->get_results($wpdb->prepare("SELECT code,payload,created_at FROM {$table} ORDER BY created_at DESC LIMIT 10 OFFSET %d",($page-1)*10),ARRAY_A);
-    echo '<div class="wrap" dir="rtl"><h1>بایگانی خصوصی درخواست‌ها</h1><p>هیچ داده‌ای از این بایگانی مستقیماً منتشر نمی‌شود.</p>';
+    echo '<div class="wrap" dir="rtl"><h1>بایگانی خصوصی درخواست‌ها</h1><p>هیچ داده‌ای از این بایگانی مستقیماً منتشر نمی‌شود.</p><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="adak_print_archive">';
+    wp_nonce_field('adak_print_archive');
     $labels = ['kind'=>'نوع فرم','name'=>'نام مالک','family'=>'نام متقاضی','phone'=>'تلفن','phone2'=>'تلفن دوم','city'=>'شهر','area'=>'محله','street'=>'خیابان','alley'=>'کوچه','no'=>'پلاک','areaM2'=>'متراژ','year'=>'سال ساخت','floor'=>'طبقه','floors'=>'تعداد طبقات','perfloor'=>'واحد در طبقه','beds'=>'خواب','facing'=>'جهت','deed'=>'سند','amenities'=>'امکانات','price'=>'قیمت اظهارشده','deposit'=>'ودیعه','rent'=>'اجاره','desc'=>'توضیحات داخلی'];
     foreach ((array)$rows as $row) {
+        if ((json_decode($row['payload'],true)['kind']??'')==='sabt') echo '<label><input type="checkbox" name="codes[]" value="'.esc_attr($row['code']).'"> انتخاب برای چاپ A4</label>';
         echo '<details style="margin:12px 0;background:#fff;padding:12px"><summary>'.esc_html($row['code'].' — '.$row['created_at']).'</summary><table class="widefat striped"><tbody>';
         foreach ((array)json_decode($row['payload'],true) as $key=>$value) {
             if($key==='photos_private'){
@@ -143,7 +145,7 @@ function adak_intake_admin() {
         }
         echo '</details>';
     }
-    echo '<p><a href="'.esc_url(add_query_arg('paged',max(1,$page-1))).'">قبلی</a> | <a href="'.esc_url(add_query_arg('paged',$page+1)).'">بعدی</a></p></div>';
+    echo '<p><button class="button button-primary" type="submit">چاپ یک یا دو فرم انتخاب شده</button></p></form><p><a href="'.esc_url(add_query_arg('paged',max(1,$page-1))).'">قبلی</a> | <a href="'.esc_url(add_query_arg('paged',$page+1)).'">بعدی</a></p></div>';
 }
 add_action('admin_menu',function(){add_menu_page('بایگانی خصوصی آداک','بایگانی آداک','manage_options','adak-intake','adak_intake_admin','dashicons-archive');});
 
@@ -204,7 +206,7 @@ add_action('admin_post_adak_archive_draft',function(){
     if($old){wp_safe_redirect(get_edit_post_link($old[0],'raw'));exit;}
     $id=wp_insert_post(['post_type'=>'property','post_status'=>'draft','post_title'=>'پیش‌نویس فایل ملک'],true);
     if(is_wp_error($id)||!$id)wp_die('پیش‌نویس ایجاد نشد');
-    $private=['archive_code'=>$code,'owner_name'=>$d['name']??'','owner_phone'=>$d['phone']??'','exact_address'=>implode('، ',array_filter([$d['city']??'',$d['area']??'',$d['street']??'',$d['alley']??'',$d['no']??''])),'negotiated_price'=>''];
+    $private=['archive_code'=>$code,'owner_name'=>$d['name']??'','owner_phone'=>$d['phone']??'','phone2'=>$d['phone2']??'','besttime'=>$d['besttime']??'','street'=>$d['street']??'','alley'=>$d['alley']??'','plaque'=>$d['no']??'','units_per_floor'=>$d['perfloor']??'','technical_year'=>$d['year']??'','private_photo_ref'=>$code,'exact_address'=>implode('، ',array_filter([$d['city']??'',$d['area']??'',$d['street']??'',$d['alley']??'',$d['no']??''])),'negotiated_price'=>''];
     foreach($private as $k=>$v)update_post_meta($id,'_adak_private_'.$k,$v);
     unset($d['photos_private']); // originals stay only in the private intake table
     update_post_meta($id,'adak_internal_notes',wp_json_encode($d,JSON_UNESCAPED_UNICODE));

@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ADAK_VERSION', '1.0.0');
+define('ADAK_VERSION', '1.1.0');
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/price.php';
@@ -12,6 +12,7 @@ require get_template_directory() . '/inc/meta.php';
 require get_template_directory() . '/inc/render.php';
 require get_template_directory() . '/inc/seo.php';
 require get_template_directory() . '/inc/forms.php';
+require get_template_directory() . '/inc/archive-print.php';
 require get_template_directory() . '/inc/form-page.php';
 require get_template_directory() . '/inc/importer.php';
 

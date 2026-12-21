@@ -88,7 +88,7 @@ function adak_gallery_box($post) {
 
 function adak_internal_box($post) {
     echo '<p>این یادداشت فقط در مدیریت دیده می‌شود و در صفحهٔ عمومی نمی‌آید.</p>';
-    foreach (['owner_name'=>'نام مالک','owner_phone'=>'تلفن مالک','exact_address'=>'نشانی دقیق و پلاک','negotiated_price'=>'کف قیمت مذاکره','archive_code'=>'کد بایگانی / QR داخلی'] as $key=>$label) {
+    foreach (['owner_name'=>'نام و نام خانوادگی مالک','owner_phone'=>'تلفن مالک','phone2'=>'شماره جایگزین','besttime'=>'ساعت مناسب تماس','exact_address'=>'آدرس کامل','street'=>'خیابان اصلی','alley'=>'کوچه و فرعی','plaque'=>'پلاک','unit'=>'واحد','postal_code'=>'کدپستی','unit_position'=>'موقعیت واحد و نورگیری','deed_area'=>'متراژ سند','units_per_floor'=>'واحد در طبقه','technical_year'=>'سال ساخت','negotiated_price'=>'کف قیمت مذاکره','agent_name'=>'نام کارشناس','registered_date'=>'تاریخ ثبت','followup_date'=>'تاریخ پیگیری بعدی','private_photo_ref'=>'کد عکس‌های ملک','archive_code'=>'کد بایگانی'] as $key=>$label) {
         echo '<p><label>'.esc_html($label).'<br><input class="widefat" name="adak_private_'.esc_attr($key).'" value="'.esc_attr(get_post_meta($post->ID,'_adak_private_'.$key,true)).'"></label></p>';
     }
     echo '<textarea class="widefat" rows="4" name="adak_internalNotes">' . esc_textarea(get_post_meta($post->ID, 'adak_internal_notes', true)) . '</textarea>';
@@ -150,7 +150,7 @@ function adak_save_property($post_id) {
     update_post_meta($post_id, 'adak_photoNote', sanitize_text_field(wp_unslash($_POST['adak_photoNote'] ?? '')));
     update_post_meta($post_id, 'adak_internal_notes', sanitize_textarea_field(wp_unslash($_POST['adak_internalNotes'] ?? '')));
 
-    foreach (['owner_name','owner_phone','exact_address','negotiated_price','archive_code'] as $key) {
+    foreach (['owner_name','owner_phone','phone2','besttime','exact_address','street','alley','plaque','unit','postal_code','unit_position','deed_area','units_per_floor','technical_year','negotiated_price','agent_name','registered_date','followup_date','private_photo_ref','archive_code'] as $key) {
         update_post_meta($post_id,'_adak_private_'.$key,sanitize_text_field(wp_unslash($_POST['adak_private_'.$key] ?? '')));
     }
     if(current_user_can('manage_options')) {
