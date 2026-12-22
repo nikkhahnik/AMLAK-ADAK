@@ -80,6 +80,7 @@ ErrorDocument 404 /404.html
   RewriteRule ^inventory\.html$ /files/ [R=301,L]
   RewriteRule ^property\.html$ /files/ [R=301,L]
 
+  RewriteRule ^api/submit/?$ /api/submit/index.php [L,QSA]
   # admin API - PHP stands in for the Netlify Function
   # some hosts drop the Authorization header before PHP sees it
   RewriteRule ^api/admin/ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

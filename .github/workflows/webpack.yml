@@ -26,3 +26,41 @@ jobs:
           test -d assets
           python3 -m json.tool properties.json >/dev/null
           echo "ADAAK static structure and property JSON validated"
+      - name: Verify SEO build and generated output
+        run: |
+          set -euo pipefail
+          python3 scripts/build_seo.py
+          git diff --exit-code
+      - name: PHP syntax (WordPress theme and host intake)
+        run: |
+          find wordpress/adak-theme api/submit api/admin -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Intake regression tests
+        run: |
+          node --check admin/admin.js
+          node --check netlify/functions/admin.mjs
+          node --test tests/intake.test.mjs tests/admin.test.mjs
+      - name: Package reviewed theme for download (not deployment)
+        run: cd wordpress && zip -qr adak-theme.zip adak-theme
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adak-theme-review
+          path: wordpress/adak-theme.zip
+      - name: Install Chromium and Playwright for isolated browser review
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Mobile and desktop review, forms and draft persistence
+        run: python3 tests/browser_preview.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adak-browser-preview
+          path: review-preview/
+
+  wordpress-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test actual WordPress and MariaDB in disposable local containers
+        run: bash tests/wordpress_smoke.sh
