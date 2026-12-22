@@ -23,3 +23,15 @@ function adak_whatsapp($text = '') {
     }
     return $url;
 }
+
+function adak_instagram() {
+    return 'https://www.instagram.com/realestate.adak.ir/';
+}
+
+function adak_instagram_handle() {
+    return '@realestate.adak.ir';
+}
+
+function adak_whatsapp_channel() {
+    return 'https://whatsapp.com/channel/0029VbE8SYZATRSrBtNgYV3d';
+}

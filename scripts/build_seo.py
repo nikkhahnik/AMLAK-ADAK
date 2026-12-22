@@ -49,7 +49,7 @@ AGENT = {
     "geo": {"@type": "GeoCoordinates", "latitude": GEO[0], "longitude": GEO[1]},
     "hasMap": MAP_URL,
     "areaServed": [{"@type": "City", "name": "کرج"}, {"@type": "Place", "name": "رجایی‌شهر"}, {"@type": "Place", "name": "گوهردشت"}, {"@type": "Place", "name": "باغستان"}, {"@type": "Place", "name": "جهانشهر"}],
-    "sameAs": ["https://www.instagram.com/Adaak.realestate/"],
+    "sameAs": ["https://www.instagram.com/realestate.adak.ir/"],
     "description": "املاک آداک؛ مشاور تخصصی خرید، فروش و اجاره املاک در کرج.",
     "slogan": "مشاور تخصصی خرید، فروش و اجاره املاک",
     "knowsAbout": ["خرید آپارتمان در کرج", "فروش ملک در کرج", "اجاره ملک در کرج"],

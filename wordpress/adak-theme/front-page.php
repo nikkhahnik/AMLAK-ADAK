@@ -59,7 +59,8 @@ $interior_full = adak_asset('office/adak-office-interior.webp');
 <ul class="contact-list">
 <li><span>کرج، رجایی‌شهر، بلوار اشتراکی جنوبی، بین گلستان ۱۳ و ۱۴. <a href="https://maps.app.goo.gl/iCvg1iULJ1ab1wsk6" target="_blank" rel="noopener noreferrer">مسیر روی نقشه</a></span></li>
 <li><span>ساعت کاری ۹ تا ۲۰. ساعت روزهای تعطیل جداگانه در سایت ثبت نشده؛ پیش از مراجعه تماس بگیرید.</span></li>
-<li><a dir="ltr" href="https://www.instagram.com/Adaak.realestate/" target="_blank" rel="noopener noreferrer">@Adaak.realestate</a></li>
+<li><a dir="ltr" href="<?php echo esc_url(adak_instagram()); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html(adak_instagram_handle()); ?></a></li>
+<li><a href="<?php echo esc_url(adak_whatsapp_channel()); ?>" target="_blank" rel="noopener noreferrer">کانال واتساپ آداک</a></li>
 </ul>
 </div></section>
 </main>
