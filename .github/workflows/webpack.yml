@@ -26,3 +26,9 @@ jobs:
           test -d assets
           python3 -m json.tool properties.json >/dev/null
           echo "ADAAK static structure and property JSON validated"
+      - name: Check Instagram links before and after the SEO build
+        run: |
+          set -euo pipefail
+          python3 scripts/check_instagram.py
+          python3 scripts/build_seo.py
+          python3 scripts/check_instagram.py
