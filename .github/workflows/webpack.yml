@@ -29,7 +29,9 @@ jobs:
       - name: Verify SEO build and generated output
         run: |
           set -euo pipefail
+          python3 scripts/check_instagram.py
           python3 scripts/build_seo.py
+          python3 scripts/check_instagram.py
           git diff --exit-code
       - name: PHP syntax (WordPress theme and host intake)
         run: |

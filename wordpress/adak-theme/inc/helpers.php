@@ -25,11 +25,11 @@ function adak_whatsapp($text = '') {
 }
 
 function adak_instagram() {
-    return 'https://www.instagram.com/realestate.adak.ir/';
+    return 'https://www.instagram.com/_Adak_realestate_/';
 }
 
 function adak_instagram_handle() {
-    return '@realestate.adak.ir';
+    return '@_Adak_realestate_';
 }
 
 function adak_whatsapp_channel() {

@@ -43,6 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m json.tool properties.json > /dev/null
+          python3 scripts/check_instagram.py
           for f in index.html files/index.html privacy.html darkhast-melk/index.html \
                    sabt-file/index.html .htaccess \
                    api/admin/index.php admin/index.html sitemap.xml robots.txt \
