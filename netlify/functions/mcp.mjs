@@ -1,8 +1,8 @@
 // Public, read-only MCP endpoint. The catalogue is empty: no listing fields are returned.
 import properties from '../../properties.json' with { type: 'json' };
 
-const PUBLIC_FIELDS = ['slug', 'title', 'summary', 'category', 'area_m2', 'bedrooms', 'city', 'public_area', 'cover', 'tour_url', 'code'];
-const listings = properties.filter(item => item.is_published === true).map(item =>
+const PUBLIC_FIELDS = ['code','title','deal','propertyType','areaM2','bedrooms','city','area','priceToman','depositToman','rentToman'];
+const listings = properties.filter(item => item.approved === true).map(item =>
   Object.fromEntries(PUBLIC_FIELDS.map(key => [key, item[key] ?? null]))
 );
 const tools = [
@@ -32,7 +32,7 @@ export default async function handler(request) {
     const args = call.params?.arguments ?? {};
     let result;
     if (name === 'list_public_properties') result = listings;
-    else if (name === 'get_public_property' && typeof args.slug === 'string') result = listings.find(item => item.slug === args.slug) ?? null;
+    else if (name === 'get_public_property' && typeof args.slug === 'string') result = listings.find(item => item.code === args.slug) ?? null;
     else return json(error(id, -32602, 'Unknown tool or invalid arguments'), 400);
     return json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(result) }] } });
   }
